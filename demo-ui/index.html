@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AZU Car — Demo UI Redesign (HCI Patterns)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="styles.css?v=3">
+  <link rel="stylesheet" href="home-legacy.css">
+  <link rel="stylesheet" href="mytrips-legacy.css">
+  <link rel="stylesheet" href="find-popup-legacy.css">
+  <link rel="stylesheet" href="become-owner-legacy.css?v=5">
+</head>
+<body>
+  <header class="header">
+    <div class="container nav-container">
+      <a href="#/" class="logo" data-route="/" aria-label="AZU Car - Trang chủ">
+        <img src="logo_transparent.png" alt="AZU Car Logo" class="brand-logo-img">
+      </a>
+
+      <nav class="header-tabs" id="headerTabs" aria-label="Điều hướng chính">
+        <a href="#/find" class="header-tab" data-nav="find">Thuê xe</a>
+        <a href="#/become-owner" class="header-tab" data-nav="become-owner">Cho thuê xe</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a href="#/owner" class="nav-link" data-nav="owner">Quản lý xe</a>
+        <a href="#/trips" class="nav-link" data-nav="trips">Lịch sử thuê</a>
+        <button type="button" class="icon-btn" title="Thông báo" aria-label="Thông báo"><i class="fa-regular fa-bell"></i></button>
+        <button type="button" class="user-trigger" id="userTrigger" aria-expanded="false">
+          <span class="user-avatar">AD</span>
+          <span style="white-space:nowrap;">Phạm Quốc Dũng</span>
+          <i class="fa-solid fa-chevron-down"></i>
+        </button>
+        <div class="user-dropdown" id="userDropdown">
+          <div class="dropdown-profile-card">
+            <span class="user-avatar" style="width:36px;height:36px;font-size:13px;">AD</span>
+            <div>
+              <strong style="font-size:14px;display:block;">Phạm Quốc Dũng</strong>
+              <span style="font-size:12px;color:var(--muted);">Chủ xe • Khách thuê</span>
+            </div>
+          </div>
+          <div class="dropdown-divider"></div>
+          <a href="#/account" class="dropdown-item"><i class="fa-solid fa-gear"></i> Cài đặt tài khoản</a>
+          <a href="#/trips" class="dropdown-item"><i class="fa-solid fa-clock-rotate-left"></i> Lịch sử thuê</a>
+          <a href="#/trips/favorites" class="dropdown-item"><i class="fa-regular fa-heart"></i> Xe đã lưu</a>
+          <div class="dropdown-divider"></div>
+          <a href="#/owner" class="dropdown-item"><i class="fa-solid fa-key"></i> Quản lý xe</a>
+          <a href="#/carregistermode" class="dropdown-item"><i class="fa-solid fa-plus"></i> Đăng ký xe mới</a>
+          <div class="dropdown-divider"></div>
+          <a href="#/" class="dropdown-item" style="color:var(--danger);"><i class="fa-solid fa-arrow-right-from-bracket"></i> Đăng xuất</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="breadcrumbs-bar" id="breadcrumbsBar" hidden>
+    <div class="container">
+      <div class="breadcrumbs-list" id="breadcrumbsList"></div>
+    </div>
+  </div>
+
+  <main class="app-main" id="appRoot"></main>
+
+  <footer class="footer">
+    <div class="container footer-flex">
+      <span>2026 AZU Car — Bản Demo Tĩnh Thiết Kế Lại UI theo HCI Patterns</span>
+      <div class="footer-links">
+        <a href="#/privacy">Chính sách bảo vệ dữ liệu</a>
+        <a href="#/about">Về chúng tôi</a>
+        <a href="#/support">Hỗ trợ 24/7</a>
+        <a href="#/audit">Audit biến thể</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js?v=7"></script>
+</body>
+</html>
