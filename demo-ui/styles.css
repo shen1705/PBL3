@@ -7,7 +7,7 @@
   --slate-700: #334155;
   --muted: #64748b;
   --border: #e2e8f0;
-  --bg: #f8fafc;
+  --bg: #f3f4f6;
   --surface: #ffffff;
   --danger: #dc2626;
   --danger-soft: #fef2f2;
@@ -582,7 +582,7 @@ button, input, select { font-family: inherit; }
 /* Cars Grid & List (Alternative Views) */
 .cars-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 18px;
 }
 .cars-list {
@@ -1041,7 +1041,9 @@ button, input, select { font-family: inherit; }
   padding-bottom: 6px;
 }
 .cal-day {
+  width: 36px;
   height: 36px;
+  margin: 0 auto;
   border-radius: 50%;
   border: none;
   background: transparent;
@@ -1059,12 +1061,14 @@ button, input, select { font-family: inherit; }
 .cal-day.is-empty { cursor: default; }
 .cal-day.is-disabled { color: #cbd5e1; cursor: not-allowed; text-decoration: line-through; }
 .cal-day.is-edge {
-  background: #1c2635;
+  background: #00a550;
   color: #ffffff;
+  border-radius: 50%;
 }
 .cal-day.is-in-range {
-  background: #f1f5f9;
-  border-radius: 0;
+  background: #e8f8ef;
+  color: #008641;
+  border-radius: 50%;
 }
 .cal-day.is-booked {
   background: #e8f8ef;
@@ -1143,13 +1147,13 @@ button, input, select { font-family: inherit; }
   display: flex;
   flex: 1 0 auto;
   width: 100%;
-  background: #ffffff;
+  background: #f3f4f6;
 }
 .account-flat-sidebar {
   flex: 0 0 340px;
   padding: 36px 24px;
-  border-right: 1px solid #ebebeb;
-  background: #ffffff;
+  border-right: 1px solid #e5e7eb;
+  background: #f9fafb;
 }
 .account-flat-nav {
   display: flex;
@@ -1196,8 +1200,247 @@ button, input, select { font-family: inherit; }
 .account-flat-main {
   flex: 1;
   padding: 36px 48px;
-  background: #ffffff;
+  background: #f3f4f6;
 }
+
+/* Airbnb-style horizontal filter bar (Find page, no side panel) */
+.find-container {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 20px 24px 48px;
+}
+.airbnb-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  margin-bottom: 20px;
+}
+.filter-pills-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.filter-pill-btn {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid #d1d5db;
+  background: #ffffff;
+  color: #374151;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.filter-pill-btn:hover {
+  border-color: #222222;
+  background: #f9fafb;
+}
+.filter-pill-btn.active {
+  background: #1c2635;
+  color: #ffffff;
+  border-color: #1c2635;
+}
+.filter-select-pill {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid #d1d5db;
+  background: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  color: #374151;
+  cursor: pointer;
+}
+
+/* Guide (Mioto-style Extras on Demand) */
+.guide-steps-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 28px;
+}
+.guide-step-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 20px;
+}
+.guide-step-num {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+  font-weight: 800;
+  font-size: 14px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 12px;
+}
+.guide-accordion-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.guide-acc-item {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.guide-acc-btn {
+  width: 100%;
+  padding: 16px 20px;
+  background: transparent;
+  border: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 15px;
+  font-weight: 700;
+  color: #1e293b;
+  cursor: pointer;
+  text-align: left;
+}
+.guide-acc-btn:hover { background: #f9fafb; }
+.guide-acc-body {
+  padding: 0 20px 18px;
+  font-size: 14px;
+  color: #475569;
+  line-height: 1.65;
+  border-top: 1px solid #f1f5f9;
+  padding-top: 14px;
+}
+
+/* Pre-HCI QR Payment UI */
+.pay-sim-card {
+  max-width: 680px;
+  margin: 0 auto;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 28px;
+  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.06);
+}
+.pay-sim-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: #e8f8ef;
+  color: #008641;
+  font-size: 11.5px;
+  font-weight: 800;
+  margin-bottom: 10px;
+}
+.pay-sim-header { text-align: left; margin-bottom: 18px; }
+.pay-sim-header h3 { margin: 0 0 6px; font-size: 22px; font-weight: 800; color: #0f172a; }
+.pay-sim-header p { margin: 0; font-size: 13.5px; color: #64748b; }
+.pay-sim-amount-card {
+  background: #f4f6f8;
+  padding: 16px 20px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+.pay-sim-amount-label { font-size: 12.5px; color: #64748b; font-weight: 700; display: block; }
+.pay-sim-car-meta { font-size: 13.5px; color: #334155; font-weight: 600; margin-top: 2px; }
+.pay-sim-amount-val { font-size: 24px; font-weight: 800; color: #0f172a; }
+.pay-sim-qr-box {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+  padding: 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #fafafa;
+  margin-bottom: 14px;
+}
+.qr-frame {
+  width: 140px;
+  height: 140px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  padding: 8px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.qr-frame img { width: 100%; height: 100%; object-fit: contain; }
+.qr-details { flex: 1; display: flex; flex-direction: column; }
+.qr-detail-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 7px 0;
+  border-bottom: 1px solid #e5e7eb;
+  font-size: 13px;
+  gap: 10px;
+}
+.qr-detail-row:last-of-type { border-bottom: none; }
+.qr-timer-pill {
+  margin-top: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #fff8e9;
+  color: #b45309;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  align-self: flex-start;
+}
+.pay-sim-instruction {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 13px;
+  color: #64748b;
+  margin: 12px 0 20px;
+}
+.pay-sim-footer { display: flex; gap: 12px; align-items: center; }
+.btn-confirm-sim-payment {
+  flex: 1.3;
+  height: 46px;
+  background: #0a2540;
+  color: #ffffff;
+  border: none;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.btn-confirm-sim-payment:hover { background: #061a2e; }
+.btn-cancel-sim-payment {
+  flex: 1;
+  height: 46px;
+  background: #ffffff;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+}
+.btn-cancel-sim-payment:hover { background: #f8fafc; }
 
 @media (max-width: 900px) {
   .search-center-stage, .entry-grid, .cars-grid, .two-panel, .illustrated-grid, .become-owner-hero {

@@ -1,6 +1,136 @@
 ﻿@{
-    ViewData["Title"] = "Privacy Policy";
+    ViewData["Title"] = "Chính sách bảo vệ dữ liệu - AZU Car";
 }
-<h1>@ViewData["Title"]</h1>
 
-<p>Use this page to detail your site's privacy policy.</p>
+@section Styles {
+    <style>
+        .privacy-doc {
+            max-width: 780px;
+            margin: 48px auto 80px;
+            padding: 0 24px;
+            color: #1f2937;
+        }
+        .privacy-doc-header {
+            padding-bottom: 24px;
+            border-bottom: 1px solid #d1d5db;
+            margin-bottom: 36px;
+        }
+        .privacy-doc-header h1 {
+            font-size: 30px;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            color: #111827;
+            margin-bottom: 10px;
+        }
+        .privacy-doc-meta {
+            font-size: 14px;
+            color: #6b7280;
+            line-height: 1.6;
+        }
+        .privacy-section {
+            margin-bottom: 40px;
+        }
+        .privacy-section + .privacy-section {
+            padding-top: 36px;
+            border-top: 1px solid #e5e7eb;
+        }
+        .privacy-section h2 {
+            font-size: 20px;
+            font-weight: 700;
+            color: #111827;
+            margin-bottom: 8px;
+        }
+        .privacy-section-lead {
+            font-size: 14.5px;
+            color: #6b7280;
+            margin-bottom: 22px;
+        }
+        .privacy-section h3 {
+            font-size: 15.5px;
+            font-weight: 700;
+            color: #111827;
+            margin: 22px 0 6px;
+        }
+        .privacy-section p {
+            font-size: 15px;
+            line-height: 1.75;
+            color: #374151;
+            margin-bottom: 12px;
+        }
+        .privacy-dl {
+            margin: 16px 0 24px;
+            border-top: 1px solid #e5e7eb;
+        }
+        .privacy-dl-row {
+            display: grid;
+            grid-template-columns: 200px 1fr;
+            gap: 16px;
+            padding: 12px 0;
+            border-bottom: 1px solid #e5e7eb;
+            font-size: 14.5px;
+            line-height: 1.6;
+        }
+        .privacy-dl-row dt {
+            font-weight: 600;
+            color: #111827;
+        }
+        .privacy-dl-row dd {
+            margin: 0;
+            color: #374151;
+        }
+        @@media (max-width: 640px) {
+            .privacy-doc { margin: 28px auto 56px; }
+            .privacy-doc-header h1 { font-size: 24px; }
+            .privacy-dl-row { grid-template-columns: 1fr; gap: 4px; }
+        }
+    </style>
+}
+
+<main class="privacy-doc">
+    <header class="privacy-doc-header">
+        <h1>Chính sách bảo vệ dữ liệu &amp; Điều khoản</h1>
+        <p class="privacy-doc-meta">
+            Áp dụng cho toàn bộ Khách thuê và Chủ xe sử dụng nền tảng AZU Car, tuân thủ Nghị định 13/2023/NĐ-CP của Chính phủ về Bảo vệ dữ liệu cá nhân.
+        </p>
+    </header>
+
+    <section class="privacy-section">
+        <h2>I. Chính sách bảo vệ dữ liệu cá nhân</h2>
+        <p class="privacy-section-lead">Quy chuẩn thu thập, lưu trữ và bảo mật thông tin người dùng, CCCD, GPLX và giao dịch thanh toán.</p>
+
+        <dl class="privacy-dl">
+            <div class="privacy-dl-row">
+                <dt>Đối tượng áp dụng</dt>
+                <dd>Khách thuê xe và Chủ xe đăng ký tài khoản trên nền tảng AZU Car.</dd>
+            </div>
+            <div class="privacy-dl-row">
+                <dt>Phạm vi dữ liệu</dt>
+                <dd>Họ và tên, số điện thoại, email, căn cước công dân (CCCD) và giấy phép lái xe (GPLX).</dd>
+            </div>
+            <div class="privacy-dl-row">
+                <dt>Tiêu chuẩn bảo mật</dt>
+                <dd>Mã hóa đường truyền SSL/TLS 256-bit; dữ liệu lưu trữ trên hệ thống máy chủ phân tầng và sao lưu định kỳ.</dd>
+            </div>
+        </dl>
+
+        <h3>1. Mục đích thu thập thông tin</h3>
+        <p>Dữ liệu cá nhân chỉ được thu thập nhằm xác thực danh tính hợp pháp của người lái xe (CCCD, GPLX), kích hoạt gói bảo hiểm chuyến đi và hỗ trợ giao nhận phương tiện an toàn giữa Chủ xe và Khách thuê.</p>
+
+        <h3>2. Cam kết không chia sẻ dữ liệu</h3>
+        <p>AZU Car cam kết không bán, không chia sẻ hay cung cấp dữ liệu cá nhân của người dùng cho bất kỳ bên thứ ba nào vì mục đích quảng cáo hoặc thương mại khi chưa có sự đồng ý rõ ràng từ chủ thể dữ liệu.</p>
+
+        <h3>3. Quyền của chủ thể dữ liệu</h3>
+        <p>Người dùng có quyền tra cứu, cập nhật thông tin trực tiếp trong mục Cài đặt tài khoản, hoặc yêu cầu trích xuất, khóa tài khoản và xóa vĩnh viễn dữ liệu cá nhân theo Điều 9 Nghị định 13/2023/NĐ-CP.</p>
+    </section>
+
+    <section class="privacy-section">
+        <h2>II. Chính sách bảo vệ an toàn chuyến đi</h2>
+        <p class="privacy-section-lead">Quy định về tiền cọc bảo chứng, bàn giao xe và hỗ trợ xử lý sự cố trong suốt hành trình.</p>
+
+        <h3>1. Tiền cọc bảo chứng (25%)</h3>
+        <p>Tiền cọc đặt xe được hệ thống ghi nhận và giữ an toàn cho đến khi chuyến đi hoàn tất. Trường hợp Chủ xe từ chối đơn hoặc không giao xe đúng hẹn, tiền cọc được hoàn lại 100% cho Khách thuê.</p>
+
+        <h3>2. Hỗ trợ sự cố &amp; Khiếu nại</h3>
+        <p>Mọi vấn đề phát sinh trong quá trình bàn giao hoặc vận hành xe được tiếp nhận trực tiếp tại mục <em>Chi tiết đơn thuê</em> hoặc qua Hotline <strong>1900 9217</strong> (8:00 – 21:00) để xác minh và giải quyết minh bạch.</p>
+    </section>
+</main>

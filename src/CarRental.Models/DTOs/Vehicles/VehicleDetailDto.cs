@@ -13,7 +13,6 @@ public class DateRangeDto
 
 public class VehicleDetailDto : VehicleCardDto
 {
-    public string LicensePlate { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
     public string OwnerPhoneNumber { get; set; } = string.Empty;
     public string OwnerEmail { get; set; } = string.Empty;

@@ -43,7 +43,11 @@ public class HomeController : Controller
 
     public IActionResult Chatbot() => View();
 
+    [HttpGet("/privacy")]
     public IActionResult Privacy() => View();
+
+    [HttpGet("/guide")]
+    public IActionResult Guide() => View();
 
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult Error()

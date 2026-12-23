@@ -4,28 +4,61 @@
 }
 
 @section Styles {
-    <link rel="stylesheet" href="~/css/mytrips.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/redesign.css" asp-append-version="true">
     <style>
         .booking-detail-page {
             max-width: 1120px;
-            margin: 32px auto 64px;
-            padding: 0 20px;
+            margin: 28px auto 64px;
+            padding: 0 24px;
+        }
+        .booking-detail-page .soft-card-box,
+        .booking-detail-page .sequence-map {
+            width: 100%;
+            box-sizing: border-box;
         }
         .booking-detail-card {
-            background: #ffffff;
-            border: 1px solid #e2e8f0;
-            border-radius: 16px;
-            padding: 28px;
-            box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+            background: transparent;
+            border: none;
+            padding: 0;
         }
-        @@media (max-width: 768px) {
-            .booking-detail-page {
-                margin: 18px auto 40px;
-                padding: 0 12px;
-            }
-            .booking-detail-card {
-                padding: 18px 14px;
-            }
+        .trip-detail-loading {
+            background: #ffffff;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 36px;
+            text-align: center;
+            color: #64748b;
+        }
+        .trip-detail-action.is-primary {
+            height: 36px;
+            padding: 0 16px;
+            border-radius: 8px;
+            border: none;
+            background: #00a550;
+            color: #ffffff;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .trip-detail-action.is-secondary {
+            height: 36px;
+            padding: 0 14px;
+            border-radius: 8px;
+            border: 1px solid #d1d5db;
+            background: #ffffff;
+            color: #1c2635;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .trip-detail-action.is-danger {
+            border: none;
+            background: transparent;
+            color: #dc2635;
+            font-size: 13.5px;
+            font-weight: 600;
+            text-decoration: underline;
+            cursor: pointer;
         }
     </style>
 }

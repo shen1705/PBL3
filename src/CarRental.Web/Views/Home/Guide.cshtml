@@ -1,0 +1,215 @@
+@{
+    ViewData["Title"] = "Hướng dẫn đặt xe - AZU Car";
+}
+
+@section Styles {
+    <style>
+        .guide-page {
+            max-width: 1040px;
+            margin: 36px auto 64px;
+            padding: 0 20px;
+        }
+        .guide-hero {
+            margin-bottom: 28px;
+        }
+        .guide-hero h1 {
+            font-size: 28px;
+            font-weight: 800;
+            color: #1c2635;
+            margin-bottom: 8px;
+        }
+        .guide-hero p {
+            font-size: 15px;
+            color: #64748b;
+        }
+        .guide-steps-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 32px;
+        }
+        .guide-step-card {
+            background: #ffffff;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 20px;
+        }
+        .guide-step-num {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: #e8f8ef;
+            color: #008641;
+            font-weight: 800;
+            font-size: 14px;
+            display: grid;
+            place-items: center;
+            margin-bottom: 12px;
+        }
+        .guide-step-card h3 {
+            font-size: 15px;
+            font-weight: 700;
+            margin-bottom: 6px;
+            color: #1e293b;
+        }
+        .guide-step-card p {
+            font-size: 13px;
+            color: #64748b;
+            line-height: 1.5;
+        }
+        .guide-section-heading {
+            font-size: 18px;
+            font-weight: 800;
+            color: #1c2635;
+            margin-bottom: 14px;
+        }
+        .guide-accordion-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .guide-acc-item {
+            background: #ffffff;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        .guide-acc-btn {
+            width: 100%;
+            padding: 16px 20px;
+            background: transparent;
+            border: none;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 15px;
+            font-weight: 700;
+            color: #1e293b;
+            cursor: pointer;
+            text-align: left;
+        }
+        .guide-acc-btn:hover { background: #f9fafb; }
+        .guide-acc-body {
+            padding: 14px 20px 18px;
+            font-size: 14px;
+            color: #475569;
+            line-height: 1.65;
+            border-top: 1px solid #f1f5f9;
+        }
+        .guide-acc-body ul {
+            padding-left: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        @@media (max-width: 900px) {
+            .guide-steps-grid { grid-template-columns: 1fr 1fr; }
+        }
+        @@media (max-width: 560px) {
+            .guide-steps-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+}
+
+<main class="guide-page">
+    <div class="guide-hero">
+        <h1>Hướng dẫn thuê xe tự lái</h1>
+        <p>Chỉ 4 bước đơn giản để nhận xe nhanh chóng cùng AZU Car. Bấm vào từng mục bên dưới để xem quy định chi tiết.</p>
+    </div>
+
+    <div class="guide-steps-grid">
+        <div class="guide-step-card">
+            <div class="guide-step-num">1</div>
+            <h3>Tìm &amp; chọn xe</h3>
+            <p>Chọn địa điểm, thời gian nhận/trả xe và dòng xe phù hợp nhu cầu.</p>
+        </div>
+        <div class="guide-step-card">
+            <div class="guide-step-num">2</div>
+            <h3>Đặt cọc giữ xe 25%</h3>
+            <p>Thanh toán cọc an toàn qua mã VietQR bảo chứng hoặc thẻ đã liên kết.</p>
+        </div>
+        <div class="guide-step-card">
+            <div class="guide-step-num">3</div>
+            <h3>Nhận xe &amp; ký biên bản</h3>
+            <p>Xuất trình GPLX/CCCD, kiểm tra tình trạng xe cùng chủ xe.</p>
+        </div>
+        <div class="guide-step-card">
+            <div class="guide-step-num">4</div>
+            <h3>Trả xe &amp; tất toán</h3>
+            <p>Thanh toán 75% còn lại khi trả xe và gửi đánh giá chuyến đi.</p>
+        </div>
+    </div>
+
+    <h2 class="guide-section-heading">Thông tin chi tiết</h2>
+    <div class="guide-accordion-list" id="guideAccordionList">
+        <div class="guide-acc-item">
+            <button type="button" class="guide-acc-btn" aria-expanded="true">
+                <span>1. Giấy tờ cần chuẩn bị khi nhận xe</span>
+                <i class="fa-solid fa-chevron-up"></i>
+            </button>
+            <div class="guide-acc-body">
+                <ul>
+                    <li><strong>Bắt buộc có GPLX hợp lệ:</strong> Hạng B1/B2 trở lên đã được xác thực trên mục <em>Giấy phép lái xe</em> trong tài khoản.</li>
+                    <li><strong>CCCD gắn chip:</strong> Đối chiếu khi làm biên bản bàn giao xe với chủ xe.</li>
+                    <li><strong>Tài sản thế chấp (nếu chủ xe yêu cầu):</strong> Tiền mặt 15 triệu đồng hoặc xe máy kèm cà vẹt gốc.</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="guide-acc-item">
+            <button type="button" class="guide-acc-btn" aria-expanded="false">
+                <span>2. Quy trình đặt cọc 25% &amp; thanh toán 75% khi trả xe</span>
+                <i class="fa-solid fa-chevron-down"></i>
+            </button>
+            <div class="guide-acc-body" hidden>
+                <ul>
+                    <li><strong>Đặt cọc giữ xe (25%):</strong> Thanh toán qua VietQR hoặc thẻ liên kết ngay khi đặt đơn để giữ lịch xe.</li>
+                    <li><strong>Nhận xe:</strong> Kiểm tra ngoại thất, nội thất, mức nhiên liệu và xác nhận biên bản bàn giao.</li>
+                    <li><strong>Trả xe &amp; tất toán (75%):</strong> Thanh toán phần tiền thuê còn lại và phụ phí phát sinh (nếu có) trực tiếp khi trả xe.</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="guide-acc-item">
+            <button type="button" class="guide-acc-btn" aria-expanded="false">
+                <span>3. Chính sách hủy chuyến &amp; hoàn tiền cọc</span>
+                <i class="fa-solid fa-chevron-down"></i>
+            </button>
+            <div class="guide-acc-body" hidden>
+                <ul>
+                    <li>Hủy trong vòng 1 giờ sau khi giữ chỗ (trước nhận xe &gt; 7 ngày): <strong>Hoàn 100% tiền cọc</strong>.</li>
+                    <li>Chủ xe từ chối đơn hoặc không giao xe đúng hẹn: <strong>Hoàn 100% tiền cọc</strong>.</li>
+                    <li>Hủy sát giờ nhận xe (&lt; 24h): Áp dụng phí hủy theo quy định trên từng bài đăng xe.</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="guide-acc-item">
+            <button type="button" class="guide-acc-btn" aria-expanded="false">
+                <span>4. Lưu ý giao nhận xe &amp; nhiên liệu</span>
+                <i class="fa-solid fa-chevron-down"></i>
+            </button>
+            <div class="guide-acc-body" hidden>
+                <p>Nhận xe tại vị trí chủ xe hoặc chọn giao xe tận nơi (có thể tính phụ phí theo km). Khách thuê vui lòng trả xe với mức nhiên liệu tương đương lúc nhận và giữ gìn vệ sinh xe.</p>
+            </div>
+        </div>
+    </div>
+</main>
+
+@section Scripts {
+    <script>
+        document.querySelectorAll('#guideAccordionList .guide-acc-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const body = btn.nextElementSibling;
+                const icon = btn.querySelector('i');
+                const isOpen = !body.hidden;
+                body.hidden = isOpen;
+                btn.setAttribute('aria-expanded', String(!isOpen));
+                if (icon) {
+                    icon.classList.toggle('fa-chevron-up', !isOpen);
+                    icon.classList.toggle('fa-chevron-down', isOpen);
+                }
+            });
+        });
+    </script>
+}

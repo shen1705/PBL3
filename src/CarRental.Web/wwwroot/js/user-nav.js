@@ -144,7 +144,17 @@
                     }
 
                     closeAllDropdowns();
-                    window.location.href = actionUrl;
+                    let targetUrl = actionUrl;
+                    if (targetUrl.includes('/become-owner#quan-ly-chuyen') || targetUrl.includes('/owner#quan-ly-chuyen')) {
+                        targetUrl = '/owner#quan-ly-chuyen-content';
+                    } else if (targetUrl === '/become-owner' || targetUrl === '/owner') {
+                        targetUrl = '/owner#quan-ly-chuyen-content';
+                    }
+                    if (window.location.pathname.toLowerCase().startsWith('/owner') && targetUrl.startsWith('/owner#')) {
+                        window.location.hash = targetUrl.split('#')[1];
+                    } else {
+                        window.location.href = targetUrl;
+                    }
                 });
             });
 

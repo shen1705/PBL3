@@ -284,63 +284,18 @@ function renderOwnerCars() {
 
     visibleCars.forEach(car => {
 
-        const card = document.createElement('article');
-
-        card.className = 'owner-vehicle-card';
-
-        card.style.display = 'flex';
-
-        card.style.justifyContent = 'space-between';
-
-        card.style.alignItems = 'center';
-
-        card.style.gap = '16px';
-
-        card.style.padding = '14px 18px';
-
-        card.style.border = '1px solid #e2e8f0';
-
-        card.style.borderRadius = '12px';
-
-        card.style.background = '#fff';
-
-        card.style.boxShadow = '0 1px 3px rgba(0,0,0,0.05)';
-
-        card.style.marginBottom = '12px';
-
-
+        const card = document.createElement('div');
+        card.className = 'owner-car-card';
+        card.addEventListener('click', () => {
+            const vId = car.vehicleId || car.id;
+            window.location.href = vId ? `/find?vehicleId=${vId}` : '/find';
+        });
 
         const leftGroup = document.createElement('div');
-
-        leftGroup.style.display = 'flex';
-
-        leftGroup.style.alignItems = 'center';
-
-        leftGroup.style.gap = '14px';
-
-
+        leftGroup.style.cssText = 'display:flex;align-items:center;gap:18px;';
 
         const thumb = document.createElement('div');
-
-        thumb.className = 'owner-vehicle-thumb';
-
-        thumb.style.width = '84px';
-
-        thumb.style.height = '62px';
-
-        thumb.style.borderRadius = '8px';
-
-        thumb.style.overflow = 'hidden';
-
-        thumb.style.flexShrink = '0';
-
-        thumb.style.display = 'flex';
-
-        thumb.style.alignItems = 'center';
-
-        thumb.style.justifyContent = 'center';
-
-        thumb.style.background = '#f8fafc';
+        thumb.style.cssText = 'width:130px;height:88px;border-radius:8px;overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:#f8fafc;border:1px solid #ebebeb;';
 
 
 
@@ -394,26 +349,16 @@ function renderOwnerCars() {
 
 
         if (car.licensePlate) {
-
             const plateBadge = document.createElement('span');
-
-            plateBadge.style.cssText = 'background: #f1f5f9; color: #475569; padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: 600; border: 1px solid #cbd5e1;';
-
+            plateBadge.className = 'plate-badge';
             plateBadge.textContent = car.licensePlate;
-
             titleWrap.appendChild(plateBadge);
-
         }
 
 
 
         const specs = document.createElement('p');
-
-        specs.style.margin = '4px 0 2px';
-
-        specs.style.fontSize = '13px';
-
-        specs.style.color = '#64748b';
+        specs.style.display = 'none';
 
         const transText = car.transmission || 'Tự động';
 
@@ -499,22 +444,13 @@ function renderOwnerCars() {
 
 
 
-        status.style.cssText = `background: ${statusBg}; color: ${statusColor}; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; gap: 5px;`;
+        const isPending = (stLower === 'pendingapproval' || stLower === 'pending' || modLower === 'pendingapproval');
+        if (isPending) statusText = 'Xe chờ duyệt';
 
-        status.innerHTML = `<i class="fa-solid fa-circle" style="font-size: 6px;"></i> ${statusText}`;
+        status.style.cssText = `background: ${isPending ? '#fff8e9' : statusBg}; color: ${isPending ? '#b88a32' : statusColor}; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;`;
+        status.textContent = statusText;
 
-
-
-        const calBtn = document.createElement('button');
-        calBtn.type = 'button';
-        calBtn.className = 'small-button';
-        calBtn.style.cssText = 'padding: 6px 12px; font-size: 13px; font-weight: 600; border: 1px solid #cbd5e1; border-radius: 8px; color: #1e293b; background: #fff; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;';
-        calBtn.innerHTML = '<i class="fa-solid fa-calendar-days" style="color: #ea580c;"></i> Lịch xe';
-        calBtn.addEventListener('click', () => {
-            switchToCarCalendar(car.vehicleId);
-        });
-
-        rightGroup.append(status, calBtn);
+        rightGroup.append(status);
 
         card.append(leftGroup, rightGroup);
 
@@ -673,7 +609,7 @@ function applyRolePermissions() {
 
     if (pageHeadingTitle) {
 
-        pageHeadingTitle.textContent = isOwner ? 'Quản lý cho thuê' : 'Trở thành chủ xe';
+        pageHeadingTitle.textContent = isOwner ? 'Danh sách xe' : 'Trở thành chủ xe';
 
     }
 
@@ -1821,92 +1757,78 @@ function renderOwnerTrips(items) {
     if (emptyEl) emptyEl.hidden = true;
 
     items.forEach(req => {
-        const card = document.createElement('article');
-        card.className = 'owner-trip-card';
-        card.style.cssText = 'display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 20px; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; transition: box-shadow 0.2s ease;';
-        card.addEventListener('mouseenter', () => { card.style.boxShadow = '0 6px 18px rgba(0,0,0,0.06)'; });
-        card.addEventListener('mouseleave', () => { card.style.boxShadow = 'none'; });
+        const card = document.createElement('div');
+        card.className = 'owner-car-card';
+        card.addEventListener('click', () => {
+            window.location.href = `/booking/${req.bookingId}?from=owner`;
+        });
 
-        const thumb = document.createElement('div');
-        thumb.style.cssText = 'width: 100%; height: 130px; border-radius: 8px; overflow: hidden; background: #f8fafc; display: flex; align-items: center; justify-content: center;';
-        if (req.coverImageUrl) {
-            thumb.innerHTML = `<img src="${req.coverImageUrl}" alt="${req.vehicleName}" style="width: 100%; height: 100%; object-fit: cover;">`;
-        } else {
-            thumb.innerHTML = '<i class="fa-solid fa-car-side" style="font-size: 28px; color: #94a3b8;"></i>';
-        }
+        const leftWrap = document.createElement('div');
+        leftWrap.style.cssText = 'display:flex;gap:18px;align-items:center;';
+
+        const img = document.createElement('img');
+        img.src = req.coverImageUrl || 'https://vinfasthanoi247.com/wp-content/uploads/2025/03/e96dddcc-ac5e-4c84-ac0a-e3bbd9950979-800x600-1.jpeg';
+        img.alt = req.vehicleName || 'Xe tự lái';
+        img.style.cssText = 'width:130px;height:88px;object-fit:cover;border-radius:8px;border:1px solid #ebebeb;flex-shrink:0;';
 
         const info = document.createElement('div');
-        info.style.cssText = 'display: flex; flex-direction: column; justify-content: space-between; gap: 8px;';
+        info.style.cssText = 'display:flex;flex-direction:column;gap:4px;';
 
-        const topRow = document.createElement('div');
-        topRow.style.cssText = 'display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap;';
-
-        const titleWrap = document.createElement('div');
-        titleWrap.style.cssText = 'display: flex; align-items: center; gap: 8px; flex-wrap: wrap;';
-
-        const title = document.createElement('h3');
-        title.style.cssText = 'margin: 0; font-size: 16px; font-weight: 700;';
-
-        const titleLink = document.createElement('a');
-        titleLink.href = `/booking/${req.bookingId}`;
-        titleLink.textContent = `#${req.bookingId} - ${req.vehicleName}`;
-        titleLink.title = 'Xem chi tiết đơn thuê xe';
-        titleLink.style.cssText = 'color: #1e293b; text-decoration: none; transition: color 0.2s ease; cursor: pointer;';
-        titleLink.addEventListener('mouseenter', () => { titleLink.style.color = '#2563eb'; });
-        titleLink.addEventListener('mouseleave', () => { titleLink.style.color = '#1e293b'; });
-
-        title.appendChild(titleLink);
-        titleWrap.appendChild(title);
-
+        const title = document.createElement('div');
+        title.className = 'flat-field-label';
+        title.style.cssText = 'font-size:16px;margin-bottom:2px;';
+        title.textContent = `#${req.bookingId} - ${req.vehicleName || 'Xe tự lái'} `;
         if (req.licensePlate) {
             const plateBadge = document.createElement('span');
-            plateBadge.style.cssText = 'background: #f1f5f9; color: #475569; padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: 600; border: 1px solid #cbd5e1;';
+            plateBadge.className = 'plate-badge';
             plateBadge.textContent = req.licensePlate;
-            titleWrap.appendChild(plateBadge);
+            title.appendChild(plateBadge);
         }
 
-        const badge = getOwnerTripStatusBadge(req.status);
-        const statusSpan = document.createElement('span');
-        statusSpan.style.cssText = `background: ${badge.bg}; color: ${badge.color}; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap;`;
-        statusSpan.textContent = badge.text;
-
-        topRow.append(titleWrap, statusSpan);
-
-        const details = document.createElement('div');
-        details.style.cssText = 'display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px 24px; font-size: 13.5px; color: #475569; margin: 4px 0;';
+        const renterLine = document.createElement('div');
+        renterLine.className = 'flat-field-value';
+        renterLine.style.fontSize = '13.5px';
+        renterLine.innerHTML = `Khách thuê: <strong>${req.renterName || 'Khách thuê'}</strong>`;
 
         const startStr = formatVnTripDate(req.startDate);
         const endStr = formatVnTripDate(req.endDate);
-
-        let renterReturnAlert = '';
-        if (req.status === 'Ongoing' && req.hasRenterReturnConfirmed) {
-            renterReturnAlert = `<div style="grid-column: 1 / -1; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 8px 12px; font-size: 12.5px; color: #1e40af; display: flex; align-items: center; gap: 8px;">
-                <i class="fa-solid fa-bell" style="color: #2563eb; font-size: 14px;"></i>
-                <span><strong>Khách thuê đã gửi bàn giao trả xe.</strong> Vui lòng kiểm tra xe thực tế (ODO, nhiên liệu, thân vỏ, phạt nguội). Nếu có sự cố, hãy bấm <strong>"Khiếu nại sự cố"</strong> để phong tỏa cọc. Nếu xe ổn thỏa, bấm <strong>"Nghiệm thu & Hoàn tất chuyến"</strong>.</span>
-            </div>`;
+        const timeLine = document.createElement('div');
+        timeLine.className = 'flat-field-value';
+        timeLine.style.fontSize = '13.5px';
+        timeLine.textContent = `Thời gian: ${startStr} – ${endStr}`;
+        if (req.rejectReason) {
+            const rejSpan = document.createElement('span');
+            rejSpan.style.color = '#dc2626';
+            rejSpan.textContent = ` • Lý do: ${req.rejectReason}`;
+            timeLine.appendChild(rejSpan);
         }
 
-        details.innerHTML = `
-            ${renterReturnAlert}
-            <div>
-                <p style="margin: 0 0 6px;"><i class="fa-regular fa-user" style="color: #64748b; width: 16px;"></i> Khách thuê: <strong>${req.renterName}</strong></p>
-                <p style="margin: 0;"><i class="fa-solid fa-location-dot" style="color: #64748b; width: 16px;"></i> Khu vực: ${req.district ? req.district + ', ' : ''}${req.city || 'TP. Đà Nẵng'}</p>
-            </div>
-            <div>
-                <p style="margin: 0 0 6px;"><i class="fa-regular fa-calendar-days" style="color: #64748b; width: 16px;"></i> Thời gian: <strong>${startStr} - ${endStr}</strong> (${req.rentalDays} ngày)</p>
-                <p style="margin: 0;"><i class="fa-solid fa-receipt" style="color: #16a34a; width: 16px;"></i> Tổng tiền: <strong style="color: #1e293b; font-size: 14.5px;">${Number(req.priceLockedTotal || 0).toLocaleString('vi-VN')} đ</strong></p>
-            </div>
-        `;
+        info.append(title, renterLine, timeLine);
+        leftWrap.append(img, info);
+
+        const rightWrap = document.createElement('div');
+        rightWrap.style.cssText = 'display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex-shrink:0;';
+
+        const badge = getOwnerTripStatusBadge(req.status);
+        const statusSpan = document.createElement('span');
+        statusSpan.style.cssText = `font-size:12px;font-weight:700;background:${badge.bg};color:${badge.color};padding:4px 10px;border-radius:999px;`;
+        statusSpan.textContent = badge.text;
+
+        const price = document.createElement('div');
+        price.style.cssText = 'font-size:16px;font-weight:800;color:#222222;';
+        price.textContent = `${Number(req.priceLockedTotal || 0).toLocaleString('vi-VN')}đ`;
 
         const actionsRow = document.createElement('div');
-        actionsRow.style.cssText = 'display: flex; gap: 10px; align-items: center; flex-wrap: nowrap; padding-top: 10px; border-top: 1px dashed #e2e8f0;';
+        actionsRow.style.cssText = 'display:flex;gap:10px;align-items:center;';
 
         if (req.status === 'Pending') {
             const acceptBtn = document.createElement('button');
             acceptBtn.type = 'button';
-            acceptBtn.style.cssText = 'background: #16a34a; color: #fff; border: none; padding: 7px 16px; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;';
-            acceptBtn.innerHTML = '<i class="fa-solid fa-check"></i> Chấp nhận';
-            acceptBtn.addEventListener('click', async () => {
+            acceptBtn.className = 'soft-btn-primary';
+            acceptBtn.style.cssText = 'height:32px;padding:0 14px;font-size:12.5px;';
+            acceptBtn.textContent = 'Duyệt';
+            acceptBtn.addEventListener('click', async (e) => {
+                e.stopPropagation();
                 if (!confirm(`Bạn có chắc muốn chấp nhận đơn thuê #${req.bookingId} (${req.vehicleName}) của ${req.renterName}?`)) return;
                 acceptBtn.disabled = true;
                 try {
@@ -1916,25 +1838,18 @@ function renderOwnerTrips(items) {
                         body: JSON.stringify({ accept: true })
                     });
                     const d = await r.json();
-                    if (r.ok && d.isSuccess) {
-                        alert('Đã chấp nhận đơn thuê thành công!');
-                        loadOwnerTrips();
-                        loadOwnerRevenue();
-                    } else {
-                        alert('Lỗi: ' + (d?.message || 'Không thể chấp nhận đơn'));
-                    }
-                } catch(e) {
-                    alert('Lỗi kết nối máy chủ.');
-                } finally {
-                    acceptBtn.disabled = false;
-                }
+                    if (r.ok && d.isSuccess) { loadOwnerTrips(); loadOwnerRevenue(); }
+                    else { alert('Lỗi: ' + (d?.message || 'Không thể chấp nhận đơn')); }
+                } catch { alert('Lỗi kết nối máy chủ.'); }
+                finally { acceptBtn.disabled = false; }
             });
 
             const rejectBtn = document.createElement('button');
             rejectBtn.type = 'button';
-            rejectBtn.style.cssText = 'background: #fff; color: #dc2626; border: 1px solid #dc2626; padding: 7px 16px; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;';
-            rejectBtn.innerHTML = '<i class="fa-solid fa-xmark"></i> Từ chối';
-            rejectBtn.addEventListener('click', async () => {
+            rejectBtn.style.cssText = 'height:32px;padding:0 14px;font-size:12.5px;font-weight:600;background:#ffffff;border:1px solid #fecaca;border-radius:8px;color:#dc2626;cursor:pointer;';
+            rejectBtn.textContent = 'Từ chối';
+            rejectBtn.addEventListener('click', async (e) => {
+                e.stopPropagation();
                 const reason = prompt('Nhập lý do từ chối đơn thuê:');
                 if (reason === null) return;
                 rejectBtn.disabled = true;
@@ -1945,87 +1860,47 @@ function renderOwnerTrips(items) {
                         body: JSON.stringify({ accept: false, reason: reason || 'Chủ xe bận lịch' })
                     });
                     const d = await r.json();
-                    if (r.ok && d.isSuccess) {
-                        alert('Đã từ chối đơn thuê. Tiền cọc giữ chỗ đã được giải phóng cho khách.');
-                        loadOwnerTrips();
-                        loadOwnerRevenue();
-                    } else {
-                        alert('Lỗi: ' + (d?.message || 'Không thể từ chối đơn'));
-                    }
-                } catch(e) {
-                    alert('Lỗi kết nối máy chủ.');
-                } finally {
-                    rejectBtn.disabled = false;
-                }
+                    if (r.ok && d.isSuccess) { loadOwnerTrips(); loadOwnerRevenue(); }
+                    else { alert('Lỗi: ' + (d?.message || 'Không thể từ chối đơn')); }
+                } catch { alert('Lỗi kết nối máy chủ.'); }
+                finally { rejectBtn.disabled = false; }
             });
 
             actionsRow.append(acceptBtn, rejectBtn);
         } else if (req.status === 'Accepted') {
             const handoverBtn = document.createElement('button');
             handoverBtn.type = 'button';
-            handoverBtn.style.cssText = 'background: #16a34a; color: #fff; border: none; padding: 7px 16px; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;';
-            handoverBtn.innerHTML = '<i class="fa-solid fa-car-side"></i> Bàn giao xe cho khách';
-            handoverBtn.addEventListener('click', () => {
+            handoverBtn.style.cssText = 'height:32px;padding:0 14px;font-size:12.5px;font-weight:600;background:#1c2635;border:none;border-radius:8px;color:#ffffff;cursor:pointer;';
+            handoverBtn.textContent = 'Bàn giao xe';
+            handoverBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
                 if (window.AzuTripModal?.openHandoverModal) {
-                    window.AzuTripModal.openHandoverModal({
-                        type: 'Pickup',
-                        trip: req,
-                        isOwner: true,
-                        onSuccess: () => {
-                            loadOwnerTrips();
-                            loadOwnerRevenue();
-                        }
-                    });
-                } else {
-                    alert('Đang tải mô-đun bàn giao xe, vui lòng thử lại.');
+                    window.AzuTripModal.openHandoverModal({ type: 'Pickup', trip: req, isOwner: true, onSuccess: () => { loadOwnerTrips(); loadOwnerRevenue(); } });
                 }
             });
             actionsRow.appendChild(handoverBtn);
         } else if (req.status === 'Ongoing') {
             const completeBtn = document.createElement('button');
             completeBtn.type = 'button';
-            completeBtn.style.cssText = 'background: #2563eb; color: #fff; border: none; padding: 7px 16px; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;';
-            completeBtn.innerHTML = '<i class="fa-solid fa-flag-checkered"></i> Nghiệm thu xe &amp; Quyết toán hoàn tất';
-            completeBtn.addEventListener('click', () => {
+            completeBtn.style.cssText = 'height:32px;padding:0 14px;font-size:12.5px;font-weight:600;background:#ffffff;border:1px solid #1c2635;border-radius:8px;color:#1c2635;cursor:pointer;';
+            completeBtn.textContent = 'Nghiệm thu trả xe';
+            completeBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
                 if (window.AzuTripModal?.openHandoverModal) {
-                    window.AzuTripModal.openHandoverModal({
-                        type: 'Return',
-                        trip: req,
-                        isOwner: true,
-                        onSuccess: () => {
-                            loadOwnerTrips();
-                            loadOwnerRevenue();
-                        }
-                    });
-                } else {
-                    alert('Đang tải mô-đun nghiệm thu trả xe, vui lòng thử lại.');
+                    window.AzuTripModal.openHandoverModal({ type: 'Return', trip: req, isOwner: true, onSuccess: () => { loadOwnerTrips(); loadOwnerRevenue(); } });
                 }
             });
             actionsRow.appendChild(completeBtn);
 
-            if (req.hasDispute) {
-                const dispBadge = document.createElement('span');
-                dispBadge.style.cssText = 'font-size: 13px; color: #dc2626; font-weight: 600; display: inline-flex; align-items: center; gap: 5px;';
-                dispBadge.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Đang khiếu nại (Chờ xử lý)';
-                actionsRow.appendChild(dispBadge);
-            } else {
+            if (!req.hasDispute) {
                 const disputeBtn = document.createElement('button');
                 disputeBtn.type = 'button';
-                disputeBtn.style.cssText = 'background: #fff; color: #dc2626; border: 1px solid #fca5a5; padding: 7px 14px; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;';
-                disputeBtn.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Khiếu nại sự cố';
-                disputeBtn.addEventListener('click', () => {
-                    if (window.AzuDisputeModal) {
-                        window.AzuDisputeModal.open({
-                            bookingId: req.bookingId,
-                            vehicleName: req.vehicleName,
-                            otherPartyName: req.renterName,
-                            isOwner: true,
-                            depositAmount: req.depositAmount || 0,
-                            onSuccess: () => loadOwnerTrips()
-                        });
-                    } else {
-                        alert('Đang tải mô-đun khiếu nại, vui lòng thử lại.');
-                    }
+                disputeBtn.className = 'flat-field-action';
+                disputeBtn.style.cssText = 'font-size:13px;color:#dc2626;';
+                disputeBtn.textContent = 'Khiếu nại';
+                disputeBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    window.AzuDisputeModal?.open({ bookingId: req.bookingId, vehicleName: req.vehicleName, otherPartyName: req.renterName, isOwner: true, depositAmount: req.depositAmount || 0, onSuccess: () => loadOwnerTrips() });
                 });
                 actionsRow.appendChild(disputeBtn);
             }
@@ -2033,53 +1908,38 @@ function renderOwnerTrips(items) {
             if (!req.hasReviewed) {
                 const reviewBtn = document.createElement('button');
                 reviewBtn.type = 'button';
-                reviewBtn.style.cssText = 'background: #f59e0b; color: #fff; border: none; padding: 7px 16px; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;';
-                reviewBtn.innerHTML = '<i class="fa-solid fa-star"></i> Đánh giá khách thuê';
-                reviewBtn.addEventListener('click', () => {
+                reviewBtn.style.cssText = 'height:32px;padding:0 14px;font-size:12.5px;font-weight:700;background:#fffbeb;border:1px solid #f59e0b;border-radius:8px;color:#b45309;cursor:pointer;';
+                reviewBtn.textContent = 'Đánh giá';
+                reviewBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
                     openOwnerReviewModal(req);
                 });
                 actionsRow.appendChild(reviewBtn);
             } else {
                 const reviewedBadge = document.createElement('span');
-                reviewedBadge.style.cssText = 'font-size: 12.5px; color: #16a34a; font-weight: 600; display: inline-flex; align-items: center; gap: 5px;';
-                reviewedBadge.innerHTML = '<i class="fa-solid fa-circle-check"></i> Đã gửi đánh giá';
+                reviewedBadge.style.cssText = 'font-size:13px;font-weight:600;color:#008641;';
+                reviewedBadge.innerHTML = '<i class="fa-solid fa-check" style="margin-right:4px;"></i>Đã gửi đánh giá';
                 actionsRow.appendChild(reviewedBadge);
             }
 
             if (!req.hasDispute) {
                 const disputeAfterBtn = document.createElement('button');
                 disputeAfterBtn.type = 'button';
-                disputeAfterBtn.style.cssText = 'background: #fff; color: #dc2626; border: 1px solid #fca5a5; padding: 7px 14px; border-radius: 8px; font-weight: 600; font-size: 12.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;';
-                disputeAfterBtn.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Khiếu nại sau chuyến (Phạt nguội/Sự cố)';
-                disputeAfterBtn.addEventListener('click', () => {
-                    if (window.AzuDisputeModal) {
-                        window.AzuDisputeModal.open({
-                            bookingId: req.bookingId,
-                            vehicleName: req.vehicleName,
-                            otherPartyName: req.renterName,
-                            isOwner: true,
-                            depositAmount: req.depositAmount || 0,
-                            onSuccess: () => loadOwnerTrips()
-                        });
-                    } else {
-                        alert('Đang tải mô-đun khiếu nại, vui lòng thử lại.');
-                    }
+                disputeAfterBtn.className = 'flat-field-action';
+                disputeAfterBtn.style.cssText = 'font-size:13px;color:#dc2626;';
+                disputeAfterBtn.textContent = 'Khiếu nại';
+                disputeAfterBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    window.AzuDisputeModal?.open({ bookingId: req.bookingId, vehicleName: req.vehicleName, otherPartyName: req.renterName, isOwner: true, depositAmount: req.depositAmount || 0, onSuccess: () => loadOwnerTrips() });
                 });
                 actionsRow.appendChild(disputeAfterBtn);
             }
         }
 
-        const detailLink = document.createElement('a');
-        detailLink.href = `/booking/${req.bookingId}`;
-        detailLink.className = 'trip-detail-open';
-        detailLink.style.cssText = 'color: #8f6b24; text-decoration: underline; text-underline-offset: 3px; font-size: 13px; font-weight: 600; margin-left: auto; cursor: pointer; background: transparent; border: 0;';
-        detailLink.textContent = 'Xem chi tiết';
-        detailLink.addEventListener('mouseenter', () => { detailLink.style.color = '#6f5018'; });
-        detailLink.addEventListener('mouseleave', () => { detailLink.style.color = '#8f6b24'; });
-        actionsRow.appendChild(detailLink);
+        rightWrap.append(statusSpan, price);
+        if (actionsRow.children.length > 0) rightWrap.append(actionsRow);
 
-        info.append(topRow, details, actionsRow);
-        card.append(thumb, info);
+        card.append(leftWrap, rightWrap);
         listEl.appendChild(card);
     });
 }

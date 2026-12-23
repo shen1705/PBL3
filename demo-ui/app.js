@@ -4,7 +4,9 @@ const VEHICLES = [
   { id: 3, name: "Mazda CX-5 Premium", brand: "Mazda", type: "suv", typeLabel: "SUV", seats: 5, trans: "Tự động", area: "Sơn Trà, Đà Nẵng", price: 900000, rate: 4.9, instant: false },
   { id: 4, name: "Toyota Veloz Cross", brand: "Toyota", type: "mpv", typeLabel: "MPV 7 chỗ", seats: 7, trans: "Tự động", area: "Thanh Khê, Đà Nẵng", price: 850000, rate: 4.7, instant: true },
   { id: 5, name: "Honda City RS", brand: "Honda", type: "sedan", typeLabel: "Sedan", seats: 5, trans: "Tự động", area: "Ngũ Hành Sơn, Đà Nẵng", price: 700000, rate: 4.8, instant: true },
-  { id: 6, name: "VinFast VF5 Plus", brand: "VinFast", type: "electric", typeLabel: "Xe điện", seats: 5, trans: "Tự động", area: "Hải Châu, Đà Nẵng", price: 650000, rate: 4.6, instant: false }
+  { id: 6, name: "VinFast VF5 Plus", brand: "VinFast", type: "electric", typeLabel: "Xe điện", seats: 5, trans: "Tự động", area: "Hải Châu, Đà Nẵng", price: 650000, rate: 4.6, instant: false },
+  { id: 7, name: "Mitsubishi Xpander", brand: "Toyota", type: "mpv", typeLabel: "MPV 7 chỗ", seats: 7, trans: "Tự động", area: "Cẩm Lệ, Đà Nẵng", price: 800000, rate: 4.7, instant: true },
+  { id: 8, name: "Kia Seltos Premium", brand: "Hyundai", type: "suv", typeLabel: "SUV", seats: 5, trans: "Tự động", area: "Sơn Trà, Đà Nẵng", price: 850000, rate: 4.8, instant: true }
 ];
 
 const state = {
@@ -44,8 +46,40 @@ const state = {
   wizardType: "suv",
   wizardPlate: "",
   wizardBrand: "VinFast",
-  wizardPrice: "950000"
+  wizardPrice: "950000",
+  guideOpenKey: "docs",
+  checkoutMethod: "qr",
+  checkoutDone: false,
+  findPopupCarId: null
 };
+
+const PERSIST_KEY = "azu_demo_midstream_v1";
+const PERSIST_FIELDS = [
+  "searchCity", "searchSeats", "pickStartDay", "pickEndDay",
+  "pickTimeStart", "pickTimeEnd", "ownerBlockStart", "ownerBlockEnd",
+  "extendReturnDay", "findType", "findBrand", "findMaxPrice", "findInstantOnly"
+];
+
+function loadPersistedState() {
+  try {
+    const raw = localStorage.getItem(PERSIST_KEY);
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    PERSIST_FIELDS.forEach(k => {
+      if (saved[k] !== undefined) state[k] = saved[k];
+    });
+  } catch (_) {}
+}
+
+function savePersistedState() {
+  try {
+    const data = {};
+    PERSIST_FIELDS.forEach(k => { data[k] = state[k]; });
+    localStorage.setItem(PERSIST_KEY, JSON.stringify(data));
+  } catch (_) {}
+}
+
+loadPersistedState();
 
 const fmtMoney = (n) => Number(n).toLocaleString("vi-VN") + "đ";
 
@@ -520,105 +554,140 @@ function renderFind(params) {
 
   return `
     ${renderAirbnbSearchBar()}
-    <div class="workspace-shell">
-      <aside class="workspace-sidebar" aria-label="Bộ lọc tìm kiếm">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid #edf0f3;">
-          <h3 style="font-size:16px;font-weight:700;">Bộ lọc xe</h3>
-          <button type="button" class="btn-outline" id="resetFiltersBtn" style="height:28px;font-size:12px;">Đặt lại</button>
+    <div class="find-container">
+      <div class="airbnb-filter-bar" aria-label="Bộ lọc tìm kiếm nhanh">
+        <div class="filter-pills-group">
+          ${[
+            { k: "all", l: "Tất cả xe" },
+            { k: "suv", l: "SUV (4–5 chỗ)" },
+            { k: "sedan", l: "Sedan" },
+            { k: "mpv", l: "MPV (7 chỗ)" },
+            { k: "electric", l: "Xe điện" }
+          ].map(t => `
+            <button type="button" class="filter-pill-btn ${state.findType === t.k ? "active" : ""}" data-filter-type="${t.k}">${t.l}</button>
+          `).join("")}
         </div>
 
-        <div class="filter-group">
-          <h4>Loại xe</h4>
-          <div class="chip-list">
-            ${["all", "suv", "sedan", "mpv", "electric"].map(t => `
-              <button type="button" class="chip-btn ${state.findType === t ? "active" : ""}" data-filter-type="${t}">
-                ${t === "all" ? "Tất cả" : t.toUpperCase()}
-              </button>
-            `).join("")}
-          </div>
-        </div>
-
-        <div class="filter-group">
-          <h4>Hãng xe</h4>
-          <div class="chip-list">
+        <div class="filter-pills-group">
+          <select id="findBrandSelect" class="filter-select-pill" aria-label="Hãng xe">
             ${["all", "VinFast", "Hyundai", "Mazda", "Toyota", "Honda"].map(b => `
-              <button type="button" class="chip-btn ${state.findBrand === b ? "active" : ""}" data-filter-brand="${b}">
-                ${b === "all" ? "Tất cả" : b}
-              </button>
+              <option value="${b}" ${state.findBrand === b ? "selected" : ""}>${b === "all" ? "Tất cả hãng" : b}</option>
             `).join("")}
-          </div>
-        </div>
+          </select>
 
-        <div class="filter-group">
-          <h4>Giá tối đa: ${fmtMoney(state.findMaxPrice)}/ngày</h4>
-          <input type="range" id="priceRange" min="600000" max="1200000" step="50000" value="${state.findMaxPrice}" style="width:100%;">
-        </div>
+          <select id="findPriceSelect" class="filter-select-pill" aria-label="Mức giá tối đa">
+            <option value="1200000" ${state.findMaxPrice >= 1200000 ? "selected" : ""}>Mọi mức giá</option>
+            <option value="1000000" ${state.findMaxPrice === 1000000 ? "selected" : ""}>Dưới 1.000.000đ</option>
+            <option value="850000" ${state.findMaxPrice === 850000 ? "selected" : ""}>Dưới 850.000đ</option>
+          </select>
 
-        <div class="filter-group">
-          <button type="button" class="btn-outline" id="toggleAdvancedBtn" style="width:100%;justify-content:space-between;">
-            <span>Bộ lọc nâng cao</span>
-            <i class="fa-solid fa-chevron-${state.showAdvancedFilter ? "up" : "down"}"></i>
+          <button type="button" class="filter-pill-btn ${state.findInstantOnly ? "active" : ""}" id="toggleInstantPill">
+            <i class="fa-solid fa-bolt" style="margin-right:4px;"></i>Đặt nhanh
           </button>
-          ${state.showAdvancedFilter ? `
-            <div style="margin-top:10px;font-size:13px;">
-              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
-                <input type="checkbox" id="instantCheck" ${state.findInstantOnly ? "checked" : ""}> Chỉ hiện xe Đặt nhanh
-              </label>
-            </div>
-          ` : ""}
-        </div>
-      </aside>
 
-      <section class="workspace-main">
-        ${selectedCar ? `
-          <div class="selected-vehicle-banner">
-            <div>
-              <strong><i class="fa-solid fa-circle-check" style="color:var(--primary);"></i> Xe bạn đã chọn: ${selectedCar.name}</strong>
-              <div style="font-size:13px;color:var(--muted);">${selectedCar.area} • ${fmtMoney(selectedCar.price)}/ngày</div>
-            </div>
-            <div style="display:flex;gap:8px;">
-              <a href="#/booking/1024" class="btn-primary">Đặt xe này</a>
-              <a href="#/find" class="btn-outline">Bỏ chọn</a>
-            </div>
-          </div>
-        ` : ""}
-        <div class="section-header">
+          ${activeChips.length ? `<button type="button" class="flat-field-action" id="resetFiltersBtn" style="font-size:13px;">Xóa lọc</button>` : ""}
+        </div>
+      </div>
+
+      ${selectedCar ? `
+        <div class="selected-vehicle-banner">
           <div>
-            <h2>Xe tự lái tại TP. Đà Nẵng (${list.length} xe)</h2>
+            <strong><i class="fa-solid fa-circle-check" style="color:var(--primary);"></i> Xe bạn đã chọn: ${selectedCar.name}</strong>
+            <div style="font-size:13px;color:var(--muted);">${selectedCar.area} • ${fmtMoney(selectedCar.price)}/ngày</div>
           </div>
           <div style="display:flex;gap:8px;">
-            <button type="button" class="btn-outline ${state.findView === "grid" ? "active" : ""}" data-view="grid"><i class="fa-solid fa-grip"></i> Grid</button>
-            <button type="button" class="btn-outline ${state.findView === "list" ? "active" : ""}" data-view="list"><i class="fa-solid fa-list"></i> List</button>
+            <a href="#/checkout?vehicleId=${selectedCar.id}" class="btn-primary">Đặt xe này</a>
+            <a href="#/find" class="btn-outline">Bỏ chọn</a>
+          </div>
+        </div>
+      ` : ""}
+
+      <div class="section-header" style="margin-bottom:14px;">
+        <div>
+          <h2 style="font-size:20px;">Xe tự lái tại ${state.searchCity} (${list.length} xe)</h2>
+          <p style="font-size:13px;color:var(--muted);margin-top:2px;">Lịch đã chọn: ${state.pickTimeStart}, ${state.pickStartDay}/12 – ${state.pickTimeEnd}, ${state.pickEndDay}/12 (${Math.max(1, state.pickEndDay - state.pickStartDay)} ngày)</p>
+        </div>
+      </div>
+
+      ${activeChips.length ? `
+        <div class="active-chips">
+          ${activeChips.map(c => `<span class="active-chip">${c.label} <button type="button" data-clear-chip="${c.k}">×</button></span>`).join("")}
+        </div>
+      ` : ""}
+
+      <div class="cars-grid">
+        ${list.length ? list.map(v => `
+          <article class="car-card" data-open-car-popup="${v.id}" style="cursor:pointer;${v.id === selectedId ? "border-color:var(--primary);box-shadow:0 0 0 2px var(--primary-soft);" : ""}">
+            <div class="car-thumb">
+              ${v.instant ? `<span class="car-badge">ĐẶT NHANH</span>` : ""}
+              <span class="car-rate"><i class="fa-solid fa-star" style="color:#f59e0b;"></i> ${v.rate}</span>
+              <i class="fa-solid fa-car-side"></i>
+            </div>
+            <div class="car-body">
+              <div class="car-title">${v.name}</div>
+              <div class="car-meta">${v.typeLabel} • ${v.seats} chỗ • ${v.trans}</div>
+              <div class="car-meta"><i class="fa-solid fa-location-dot"></i> ${v.area}</div>
+              <div class="car-footer">
+                <div class="car-price"><strong>${fmtMoney(v.price)}</strong> <span>/ ngày</span></div>
+                <button type="button" class="btn-primary" data-open-car-popup="${v.id}" style="height:34px;font-size:12px;">Đặt xe</button>
+              </div>
+            </div>
+          </article>
+        `).join("") : `<div class="panel-box" style="grid-column:1/-1;text-align:center;">Không có xe khớp bộ lọc hiện tại.</div>`}
+      </div>
+    </div>
+    ${state.findPopupCarId ? renderFindPopupModal(state.findPopupCarId) : ""}
+  `;
+}
+
+function renderFindPopupModal(carId) {
+  const car = VEHICLES.find(v => v.id === carId) || VEHICLES[0];
+  const days = Math.max(1, state.pickEndDay - state.pickStartDay);
+  const total = car.price * days;
+  const deposit = Math.round(total * 0.25);
+
+  return `
+    <div style="position:fixed;inset:0;background:rgba(15,23,42,0.55);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;" id="findPopupOverlay">
+      <div style="background:#ffffff;border-radius:16px;max-width:860px;width:100%;max-height:90vh;overflow-y:auto;padding:24px 28px;position:relative;box-shadow:0 20px 50px rgba(15,23,42,0.22);" data-stop-close="true">
+        <button type="button" id="closeFindPopupBtn" style="position:absolute;top:16px;right:16px;width:36px;height:36px;border-radius:50%;border:1px solid #e2e8f0;background:#ffffff;cursor:pointer;font-size:16px;"><i class="fa-solid fa-xmark"></i></button>
+
+        <div class="car-popup-header" style="margin-bottom:14px;">
+          <h2 style="font-size:22px;font-weight:800;color:#0f172a;margin-bottom:6px;">${car.name}</h2>
+          <div style="display:flex;gap:14px;font-size:13.5px;color:#475569;flex-wrap:wrap;">
+            <span><i class="fa-solid fa-star" style="color:#f59e0b;"></i> <strong>${car.rate}</strong> (18 đánh giá)</span>
+            <span><i class="fa-solid fa-location-dot" style="color:#00a550;"></i> ${car.area}</span>
+            <span>${car.seats} chỗ • ${car.trans}</span>
           </div>
         </div>
 
-        ${activeChips.length ? `
-          <div class="active-chips">
-            ${activeChips.map(c => `<span class="active-chip">${c.label} <button type="button" data-clear-chip="${c.k}">×</button></span>`).join("")}
+        <div style="display:grid;grid-template-columns:1.35fr 1fr;gap:22px;align-items:start;">
+          <div>
+            <img src="https://vinfasthanoi247.com/wp-content/uploads/2025/03/e96dddcc-ac5e-4c84-ac0a-e3bbd9950979-800x600-1.jpeg" alt="${car.name}" style="width:100%;height:240px;object-fit:cover;border-radius:12px;border:1px solid #e2e8f0;margin-bottom:16px;">
+            <h4 style="font-size:15px;font-weight:700;margin-bottom:8px;">Đặc điểm &amp; Tiện nghi</h4>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px;color:#334155;margin-bottom:14px;">
+              <div><i class="fa-solid fa-users" style="width:18px;color:#64748b;"></i> ${car.seats} chỗ</div>
+              <div><i class="fa-solid fa-gears" style="width:18px;color:#64748b;"></i> ${car.trans}</div>
+              <div><i class="fa-solid fa-shield-halved" style="width:18px;color:#64748b;"></i> Bảo hiểm chuyến đi</div>
+              <div><i class="fa-solid fa-snowflake" style="width:18px;color:#64748b;"></i> Điều hòa tự động</div>
+            </div>
+            <p style="font-size:13.5px;color:#475569;line-height:1.6;">Xe đời mới bảo dưỡng định kỳ tại hãng, nội thất sạch sẽ, hỗ trợ giao nhận linh hoạt tại ${car.area}.</p>
           </div>
-        ` : ""}
 
-        <div class="${state.findView === "grid" ? "cars-grid" : "cars-list"}">
-          ${list.length ? list.map(v => `
-            <article class="car-card" style="${v.id === selectedId ? "border-color:var(--primary);box-shadow:0 0 0 2px var(--primary-soft);" : ""}">
-              <div class="car-thumb">
-                ${v.instant ? `<span class="car-badge">ĐẶT NHANH</span>` : ""}
-                <span class="car-rate"><i class="fa-solid fa-star" style="color:#f59e0b;"></i> ${v.rate}</span>
-                <i class="fa-solid fa-car-side"></i>
-              </div>
-              <div class="car-body">
-                <div class="car-title">${v.name}</div>
-                <div class="car-meta">${v.typeLabel} • ${v.seats} chỗ • ${v.trans}</div>
-                <div class="car-meta"><i class="fa-solid fa-location-dot"></i> ${v.area}</div>
-                <div class="car-footer">
-                  <div class="car-price"><strong>${fmtMoney(v.price)}</strong> <span>/ ngày</span></div>
-                  <a href="#/booking/1024" class="btn-primary" style="height:34px;font-size:12px;">Đặt xe</a>
-                </div>
-              </div>
-            </article>
-          `).join("") : `<div class="panel-box" style="grid-column:1/-1;text-align:center;">Không có xe khớp bộ lọc hiện tại.</div>`}
+          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:18px;">
+            <div style="font-size:20px;font-weight:800;color:#008641;margin-bottom:12px;">${fmtMoney(car.price)} <span style="font-size:13px;font-weight:500;color:#64748b;">/ ngày</span></div>
+            <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;margin-bottom:14px;font-size:13px;">
+              <div style="color:#64748b;font-size:11.5px;font-weight:700;">THỜI GIAN THUÊ</div>
+              <div style="font-weight:700;color:#0f172a;margin-top:2px;">${state.pickTimeStart}, ${state.pickStartDay}/12 – ${state.pickTimeEnd}, ${state.pickEndDay}/12 (${days} ngày)</div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;font-size:13.5px;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid #e2e8f0;">
+              <div style="display:flex;justify-content:space-between;"><span>Đơn giá thuê (${days} ngày)</span><strong>${fmtMoney(total)}</strong></div>
+              <div style="display:flex;justify-content:space-between;"><span>Đặt cọc giữ xe (25%)</span><strong style="color:#008641;">${fmtMoney(deposit)}</strong></div>
+              <div style="display:flex;justify-content:space-between;"><span>Thanh toán khi trả xe (75%)</span><span>${fmtMoney(total - deposit)}</span></div>
+            </div>
+            <a href="#/checkout?vehicleId=${car.id}" id="proceedToCheckoutBtn" class="btn-primary" style="width:100%;height:44px;justify-content:center;font-size:14.5px;">Chọn thuê &amp; Thanh toán cọc</a>
+          </div>
         </div>
-      </section>
+      </div>
     </div>
   `;
 }
@@ -1375,6 +1444,7 @@ Không hút thuốc, nhả kẹo cao su, xả rác bừa bãi trong xe.</textare
           <button type="button" class="account-flat-link ${ot === "revenue" ? "active" : ""}" data-owner-tab="revenue"><i class="fa-solid fa-chart-line"></i><span>Doanh thu</span></button>
           <button type="button" class="account-flat-link ${ot === "contract" ? "active" : ""}" data-owner-tab="contract"><i class="fa-regular fa-file-lines"></i><span>Hợp đồng</span></button>
           <button type="button" class="account-flat-link ${ot === "guide" ? "active" : ""}" data-owner-tab="guide"><i class="fa-regular fa-book-open"></i><span>Cẩm nang</span></button>
+          <a href="#/carregistermode" class="account-flat-link"><i class="fa-solid fa-plus"></i><span>Đăng ký xe mới</span></a>
         </nav>
       </aside>
       <section class="account-flat-main">
@@ -1852,10 +1922,10 @@ function renderWizard() {
           <div class="field-box" id="plateField">
             <label>Biển số xe *</label>
             <input type="text" id="wizardPlateInput" value="${state.wizardPlate}" placeholder="VD: 43A-123.45 hoặc 43A12345">
-            <div class="input-hint">Forgiving Format: Nhập có hoặc không có dấu gạch/chấm đều hợp lệ.</div>
+            <div class="input-hint">Nhập có hoặc không có dấu gạch/chấm đều hợp lệ.</div>
           </div>
           <div class="field-box">
-            <label>Hãng xe (Good Default)</label>
+            <label>Hãng xe</label>
             <select id="wizardBrandInput">
               ${["VinFast", "Hyundai", "Mazda", "Toyota", "Honda"].map(b => `<option ${state.wizardBrand === b ? "selected" : ""}>${b}</option>`).join("")}
             </select>
@@ -1873,7 +1943,7 @@ function renderWizard() {
           <button type="button" class="btn-primary" id="wizardNext2">Tiếp tục <i class="fa-solid fa-arrow-right"></i></button>
         </div>
       ` : s === 3 ? `
-        <h3 style="margin-bottom:10px;">Bước 3: Giá thuê đề xuất (Good Defaults)</h3>
+        <h3 style="margin-bottom:10px;">Bước 3: Giá thuê đề xuất</h3>
         <div class="field-box" style="max-width:320px;margin-bottom:16px;">
           <label>Đơn giá / ngày (VNĐ)</label>
           <input type="number" id="wizardPriceInput" value="${state.wizardPrice}">
@@ -1884,7 +1954,7 @@ function renderWizard() {
           <button type="button" class="btn-primary" id="wizardNext3">Tiếp tục <i class="fa-solid fa-arrow-right"></i></button>
         </div>
       ` : `
-        <h3 style="margin-bottom:12px;">Bước 4: Kiểm tra &amp; Gửi duyệt (Property Sheet)</h3>
+        <h3 style="margin-bottom:12px;">Bước 4: Kiểm tra &amp; Gửi duyệt</h3>
         <div class="property-sheet" style="margin-bottom:16px;">
           <div class="prop-key">Phân khúc</div><div class="prop-val">${state.wizardType.toUpperCase()}</div>
           <div class="prop-key">Hãng xe</div><div class="prop-val">${state.wizardBrand}</div>
@@ -1929,6 +1999,193 @@ function renderBecomeOwner() {
             <div class="area-pin"><strong>Quận Sơn Trà</strong><span>900.000đ – 1.150.000đ/ngày</span></div>
             <div class="area-pin"><strong>Quận Thanh Khê</strong><span>750.000đ – 950.000đ/ngày</span></div>
           </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderGuidePage() {
+  setBreadcrumbs([]);
+  const sections = [
+    {
+      k: "docs",
+      title: "1. Giấy tờ cần chuẩn bị khi nhận xe",
+      body: `<ul style="padding-left:18px;display:flex;flex-direction:column;gap:6px;">
+        <li><strong>Bắt buộc có GPLX hợp lệ:</strong> Hạng B1/B2 trở lên đã được xác thực trên mục <em>Giấy phép lái xe</em>.</li>
+        <li><strong>CCCD gắn chip:</strong> Đối chiếu khi làm biên bản bàn giao xe với chủ xe.</li>
+        <li><strong>Tài sản thế chấp (nếu chủ xe yêu cầu):</strong> Tiền mặt 15 triệu đồng hoặc xe máy kèm cà vẹt gốc.</li>
+      </ul>`
+    },
+    {
+      k: "process",
+      title: "2. Quy trình đặt cọc 25% & thanh toán 75% khi trả xe",
+      body: `<ul style="padding-left:18px;display:flex;flex-direction:column;gap:6px;">
+        <li><strong>Đặt cọc giữ xe (25%):</strong> Thanh toán qua VietQR hoặc thẻ liên kết ngay khi đặt đơn để giữ lịch xe.</li>
+        <li><strong>Nhận xe:</strong> Kiểm tra ngoại thất, nội thất, mức nhiên liệu và xác nhận biên bản bàn giao.</li>
+        <li><strong>Trả xe &amp; tất toán (75%):</strong> Thanh toán phần tiền thuê còn lại + phụ phí phát sinh (nếu có) trực tiếp khi trả xe.</li>
+      </ul>`
+    },
+    {
+      k: "cancel",
+      title: "3. Chính sách hủy chuyến & hoàn tiền cọc",
+      body: `<ul style="padding-left:18px;display:flex;flex-direction:column;gap:6px;">
+        <li>Hủy trong vòng 1 giờ sau khi giữ chỗ (trước nhận xe &gt; 7 ngày): <strong>Hoàn 100% tiền cọc</strong>.</li>
+        <li>Chủ xe từ chối đơn hoặc không giao xe đúng hẹn: <strong>Hoàn 100% tiền cọc</strong> vào tài khoản.</li>
+        <li>Hủy sát giờ nhận xe (&lt; 24h): Áp dụng phí hủy theo quy định trên từng bài đăng xe.</li>
+      </ul>`
+    },
+    {
+      k: "faq",
+      title: "4. Lưu ý giao nhận xe & nhiên liệu",
+      body: `<p>Nhận xe tại vị trí chủ xe hoặc chọn giao xe tận nơi (có thể tính phụ phí theo km). Khách thuê vui lòng trả xe với mức nhiên liệu tương đương lúc nhận và giữ gìn vệ sinh xe.</p>`
+    }
+  ];
+
+  return `
+    <div class="page-wrap" style="max-width:1040px;margin:0 auto;">
+      <div style="margin-bottom:24px;">
+        <h1 style="font-size:28px;font-weight:800;color:#1c2635;margin-bottom:6px;">Hướng dẫn thuê xe tự lái</h1>
+        <p style="font-size:15px;color:#64748b;">Chỉ 4 bước đơn giản để nhận xe nhanh chóng cùng AZU Car. Bấm vào từng mục bên dưới để xem quy định chi tiết.</p>
+      </div>
+
+      <div class="guide-steps-grid">
+        <div class="guide-step-card">
+          <div class="guide-step-num">1</div>
+          <h3 style="font-size:15px;font-weight:700;margin-bottom:6px;">Tìm &amp; chọn xe</h3>
+          <p style="font-size:13px;color:#64748b;">Chọn địa điểm, thời gian nhận/trả xe và dòng xe phù hợp nhu cầu.</p>
+        </div>
+        <div class="guide-step-card">
+          <div class="guide-step-num">2</div>
+          <h3 style="font-size:15px;font-weight:700;margin-bottom:6px;">Đặt cọc giữ xe 25%</h3>
+          <p style="font-size:13px;color:#64748b;">Thanh toán cọc an toàn qua mã VietQR bảo chứng hoặc thẻ đã liên kết.</p>
+        </div>
+        <div class="guide-step-card">
+          <div class="guide-step-num">3</div>
+          <h3 style="font-size:15px;font-weight:700;margin-bottom:6px;">Nhận xe &amp; ký biên bản</h3>
+          <p style="font-size:13px;color:#64748b;">Xuất trình GPLX/CCCD, kiểm tra tình trạng xe cùng chủ xe.</p>
+        </div>
+        <div class="guide-step-card">
+          <div class="guide-step-num">4</div>
+          <h3 style="font-size:15px;font-weight:700;margin-bottom:6px;">Trả xe &amp; tất toán</h3>
+          <p style="font-size:13px;color:#64748b;">Thanh toán 75% còn lại khi trả xe và gửi đánh giá chuyến đi.</p>
+        </div>
+      </div>
+
+      <h2 style="font-size:18px;font-weight:800;color:#1c2635;margin-bottom:14px;">Thông tin chi tiết (Bấm để mở rộng)</h2>
+      <div class="guide-accordion-list">
+        ${sections.map(sec => {
+          const isOpen = state.guideOpenKey === sec.k;
+          return `
+            <div class="guide-acc-item">
+              <button type="button" class="guide-acc-btn" data-guide-toggle="${sec.k}">
+                <span>${sec.title}</span>
+                <i class="fa-solid fa-chevron-${isOpen ? "up" : "down"}" style="color:#64748b;font-size:13px;"></i>
+              </button>
+              ${isOpen ? `<div class="guide-acc-body">${sec.body}</div>` : ""}
+            </div>
+          `;
+        }).join("")}
+      </div>
+    </div>
+  `;
+}
+
+function renderCheckoutPage(params) {
+  setBreadcrumbs([]);
+  const vid = Number(params.get("vehicleId")) || 1;
+  const car = VEHICLES.find(v => v.id === vid) || VEHICLES[0];
+  const days = Math.max(1, state.pickEndDay - state.pickStartDay);
+  const total = car.price * days;
+  const deposit = Math.round(total * 0.25);
+
+  return `
+    <div class="page-wrap">
+      <div class="pay-sim-card">
+        <div class="pay-sim-header">
+          <h3>Đặt cọc giữ xe (25%)</h3>
+        </div>
+
+        <div class="pay-sim-body">
+          <div class="pay-sim-amount-card">
+            <div>
+              <span class="pay-sim-amount-label">SỐ TIỀN CỌC ĐẶT XE (25%)</span>
+              <div class="pay-sim-car-meta">Thuê xe ${car.name} • ${days} ngày (${state.pickStartDay}/12 – ${state.pickEndDay}/12/2026)</div>
+            </div>
+            <strong class="pay-sim-amount-val">${fmtMoney(deposit)}</strong>
+          </div>
+
+          <div style="display:flex;gap:10px;margin-bottom:16px;">
+            <button type="button" class="filter-pill-btn ${state.checkoutMethod === "qr" ? "active" : ""}" data-pay-method="qr"><i class="fa-solid fa-qrcode" style="margin-right:6px;"></i>Chuyển khoản QR / VietQR</button>
+            <button type="button" class="filter-pill-btn ${state.checkoutMethod === "card" ? "active" : ""}" data-pay-method="card"><i class="fa-regular fa-credit-card" style="margin-right:6px;"></i>Thẻ liên kết</button>
+          </div>
+
+          ${state.checkoutMethod === "qr" ? `
+            <div class="pay-sim-qr-box">
+              <div class="qr-frame">
+                <img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=AZU_BAOCHUNG_CAR_RENTAL" alt="Mã VietQR Thanh toán bảo chứng">
+              </div>
+              <div class="qr-details">
+                <div class="qr-detail-row">
+                  <span style="color:#64748b;">Ngân hàng thụ hưởng:</span>
+                  <strong>MBBank (Quân Đội)</strong>
+                </div>
+                <div class="qr-detail-row">
+                  <span style="color:#64748b;">Số tài khoản bảo chứng:</span>
+                  <strong style="color:#0284c7;font-size:14.5px;">AZU-BAOCHUNG-88899</strong>
+                </div>
+                <div class="qr-detail-row">
+                  <span style="color:#64748b;">Chủ tài khoản:</span>
+                  <strong>AZU CAR RENTAL</strong>
+                </div>
+                <div class="qr-detail-row">
+                  <span style="color:#64748b;">Nội dung chuyển khoản:</span>
+                  <strong style="color:#b45309;">AZUPAY 202612${car.id}</strong>
+                </div>
+                <div class="qr-timer-pill">
+                  <i class="fa-solid fa-clock-rotate-left"></i> Giao dịch hết hạn trong: <strong>14:59</strong>
+                </div>
+              </div>
+            </div>
+          ` : `
+            <div style="padding:18px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;margin-bottom:14px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <span style="font-size:26px;color:#1e293b;"><i class="fa-brands fa-cc-visa"></i></span>
+                  <div>
+                    <strong style="display:block;font-size:15px;color:#0f172a;font-family:monospace;">•••• •••• •••• 8899</strong>
+                    <span style="font-size:12.5px;color:#64748b;text-transform:uppercase;">PHAM QUOC DUNG</span>
+                  </div>
+                </div>
+                <span style="font-size:12px;background:#e0f2fe;color:#0369a1;padding:3px 8px;border-radius:6px;font-weight:600;">Thẻ liên kết</span>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;padding-top:10px;border-top:1px dashed #cbd5e1;">
+                <div>
+                  <span style="font-size:12px;color:#64748b;display:block;">Hạn sử dụng</span>
+                  <strong style="font-size:13.5px;color:#334155;">12/28</strong>
+                </div>
+                <div>
+                  <span style="font-size:12px;color:#64748b;display:block;">Mã xác thực CVV</span>
+                  <input type="password" maxlength="3" value="•••" readonly style="width:60px;padding:3px 8px;font-size:13px;text-align:center;border:1px solid #cbd5e1;border-radius:4px;background:#ffffff;">
+                </div>
+              </div>
+            </div>
+          `}
+
+          ${state.checkoutDone ? `
+            <div style="padding:12px 16px;background:#e8f8ef;border:1px solid #86efac;border-radius:10px;color:#008641;font-size:13.5px;font-weight:600;margin-bottom:14px;">
+              <i class="fa-solid fa-circle-check" style="margin-right:6px;"></i> Đã xác nhận thanh toán cọc! Đơn thuê đang chờ chủ xe duyệt.
+            </div>
+          ` : ""}
+        </div>
+
+        <div class="pay-sim-footer">
+          <button type="button" class="btn-confirm-sim-payment" id="btnConfirmPaySim">
+            <i class="fa-solid fa-circle-check"></i> Xác nhận thanh toán thành công
+          </button>
+          <a href="#/find" class="btn-cancel-sim-payment" style="display:flex;align-items:center;justify-content:center;">
+            Quay lại tìm xe
+          </a>
         </div>
       </div>
     </div>
@@ -2007,9 +2264,11 @@ function render() {
     const id = path.split("/").pop();
     root.innerHTML = renderBookingDetail(params, id);
   }
+  else if (path === "/guide") root.innerHTML = renderGuidePage();
+  else if (path === "/checkout") root.innerHTML = renderCheckoutPage(params);
   else if (path === "/audit") root.innerHTML = renderAuditPage();
   else if (path === "/carregistermode") root.innerHTML = renderWizard();
-  else if (path === "/about") root.innerHTML = renderSimplePage("Về AZU Car", "Trang giới thiệu nền tảng chia sẻ xe tự lái — giữ nguyên Visual Framework & Global Navigation.");
+  else if (path === "/about") root.innerHTML = renderSimplePage("Về AZU Car", "Trang giới thiệu nền tảng chia sẻ xe tự lái AZU Car.");
   else if (path === "/support") root.innerHTML = renderSimplePage("Trung tâm Trợ giúp", "FAQ, liên hệ hotline 1900 9217 hoặc mở Trợ lý AI.");
   else root.innerHTML = renderHome();
 
@@ -2030,6 +2289,7 @@ function bindEvents() {
       e.stopPropagation();
       state.searchCity = btn.dataset.pickCity;
       state.openSearchSeg = null;
+      savePersistedState();
       render();
     });
   });
@@ -2056,20 +2316,24 @@ function bindEvents() {
       } else {
         state.pickEndDay = d;
       }
+      savePersistedState();
       render();
     });
   });
   document.getElementById("pickTimeStartSelect")?.addEventListener("change", (e) => {
     state.pickTimeStart = e.target.value;
+    savePersistedState();
     render();
   });
   document.getElementById("pickTimeEndSelect")?.addEventListener("change", (e) => {
     state.pickTimeEnd = e.target.value;
+    savePersistedState();
     render();
   });
   document.getElementById("applyCalDatesBtn")?.addEventListener("click", (e) => {
     e.stopPropagation();
     state.openSearchSeg = null;
+    savePersistedState();
     render();
   });
   document.querySelectorAll("[data-pick-seats]").forEach(btn => {
@@ -2080,6 +2344,7 @@ function bindEvents() {
       else if (state.searchSeats === "4 - 5 chỗ") state.findType = "suv";
       else state.findType = "all";
       state.openSearchSeg = null;
+      savePersistedState();
       render();
     });
   });
@@ -2201,17 +2466,20 @@ function bindEvents() {
       } else {
         state.ownerBlockEnd = iso;
       }
+      savePersistedState();
       render();
     });
   });
   document.getElementById("ownerBlockStartInput")?.addEventListener("change", (e) => {
     state.ownerBlockStart = e.target.value;
     if (state.ownerBlockEnd < state.ownerBlockStart) state.ownerBlockEnd = state.ownerBlockStart;
+    savePersistedState();
     render();
   });
   document.getElementById("ownerBlockEndInput")?.addEventListener("change", (e) => {
     state.ownerBlockEnd = e.target.value;
     if (state.ownerBlockEnd < state.ownerBlockStart) state.ownerBlockStart = state.ownerBlockEnd;
+    savePersistedState();
     render();
   });
   document.getElementById("backToCarsBtn")?.addEventListener("click", () => {
@@ -2239,39 +2507,81 @@ function bindEvents() {
   });
 
   document.querySelectorAll("[data-filter-type]").forEach(btn => {
-    btn.addEventListener("click", () => { state.findType = btn.dataset.filterType; render(); });
+    btn.addEventListener("click", () => {
+      state.findType = btn.dataset.filterType;
+      state.searchSeats = state.findType === "mpv" ? "7 chỗ" : state.findType === "all" ? "Tất cả số chỗ" : "4 - 5 chỗ";
+      savePersistedState();
+      render();
+    });
   });
-  document.querySelectorAll("[data-filter-brand]").forEach(btn => {
-    btn.addEventListener("click", () => { state.findBrand = btn.dataset.filterBrand; render(); });
+  document.getElementById("findBrandSelect")?.addEventListener("change", (e) => {
+    state.findBrand = e.target.value;
+    savePersistedState();
+    render();
   });
-  document.getElementById("priceRange")?.addEventListener("input", (e) => {
+  document.getElementById("findPriceSelect")?.addEventListener("change", (e) => {
     state.findMaxPrice = Number(e.target.value);
+    savePersistedState();
     render();
   });
-  document.getElementById("toggleAdvancedBtn")?.addEventListener("click", () => {
-    state.showAdvancedFilter = !state.showAdvancedFilter;
-    render();
-  });
-  document.getElementById("instantCheck")?.addEventListener("change", (e) => {
-    state.findInstantOnly = e.target.checked;
+  document.getElementById("toggleInstantPill")?.addEventListener("click", () => {
+    state.findInstantOnly = !state.findInstantOnly;
+    savePersistedState();
     render();
   });
   document.getElementById("resetFiltersBtn")?.addEventListener("click", () => {
     state.findType = "all"; state.findBrand = "all"; state.findMaxPrice = 1200000; state.findInstantOnly = false;
+    state.searchSeats = "Tất cả số chỗ";
+    savePersistedState();
     render();
-  });
-  document.querySelectorAll("[data-view]").forEach(btn => {
-    btn.addEventListener("click", () => { state.findView = btn.dataset.view; render(); });
   });
   document.querySelectorAll("[data-clear-chip]").forEach(btn => {
     btn.addEventListener("click", () => {
       const k = btn.dataset.clearChip;
-      if (k === "type") state.findType = "all";
+      if (k === "type") { state.findType = "all"; state.searchSeats = "Tất cả số chỗ"; }
       if (k === "brand") state.findBrand = "all";
       if (k === "price") state.findMaxPrice = 1200000;
       if (k === "instant") state.findInstantOnly = false;
+      savePersistedState();
       render();
     });
+  });
+  document.querySelectorAll("[data-guide-toggle]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const k = btn.dataset.guideToggle;
+      state.guideOpenKey = state.guideOpenKey === k ? null : k;
+      render();
+    });
+  });
+  document.querySelectorAll("[data-pay-method]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.checkoutMethod = btn.dataset.payMethod;
+      render();
+    });
+  });
+  document.getElementById("btnConfirmPaySim")?.addEventListener("click", () => {
+    state.checkoutDone = true;
+    render();
+  });
+  document.querySelectorAll("[data-open-car-popup]").forEach(el => {
+    el.addEventListener("click", (e) => {
+      e.stopPropagation();
+      state.findPopupCarId = Number(el.dataset.openCarPopup);
+      render();
+    });
+  });
+  document.getElementById("closeFindPopupBtn")?.addEventListener("click", () => {
+    state.findPopupCarId = null;
+    render();
+  });
+  document.getElementById("findPopupOverlay")?.addEventListener("click", (e) => {
+    if (e.target.id === "findPopupOverlay") {
+      state.findPopupCarId = null;
+      render();
+    }
+  });
+  document.getElementById("proceedToCheckoutBtn")?.addEventListener("click", () => {
+    state.findPopupCarId = null;
   });
 
   document.querySelectorAll("[data-illu]").forEach(card => {

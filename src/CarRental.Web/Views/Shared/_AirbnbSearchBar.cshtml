@@ -1,0 +1,68 @@
+@{
+    var isFind = ViewData["IsFindPage"] as bool? == true;
+}
+<section class="airbnb-search-section" aria-label="Tìm kiếm xe">
+    <div class="airbnb-search-bar" id="airbnbSearchBar" data-is-find="@(isFind ? "true" : "false")">
+        <div class="search-seg" data-seg="city">
+            <label>Địa điểm</label>
+            <div class="seg-val" id="@(isFind ? "filterLocationText" : "selectedLocationText")">TP. Đà Nẵng</div>
+            <div class="seg-dropdown">
+                <button type="button" class="seg-option active" data-pick-city="TP. Đà Nẵng"><span>TP. Đà Nẵng</span></button>
+                <button type="button" class="seg-option" data-pick-city="TP. Hà Nội"><span>TP. Hà Nội</span></button>
+                <button type="button" class="seg-option" data-pick-city="TP. Hồ Chí Minh"><span>TP. Hồ Chí Minh</span></button>
+            </div>
+        </div>
+
+        <span class="search-seg-divider"></span>
+
+        <div class="search-seg" data-seg="dates">
+            <label>Thời gian thuê</label>
+            <div class="seg-val" id="airbnbDateSummary">09:00, 24/12 – 18:00, 26/12</div>
+            <span id="pickupTimeText" hidden>09:00, 24/12/2026</span>
+            <span id="returnTimeText" hidden>18:00, 26/12/2026</span>
+            @if (isFind)
+            {
+                <span id="filterTimeText" hidden>09:00, 24/12/2026 – 18:00, 26/12/2026</span>
+            }
+            <div class="seg-dropdown cal-popover" data-stop-close="true">
+                <div id="airbnbCalGridWrap"></div>
+                <div class="cal-time-row">
+                    <div style="display:flex;gap:8px;align-items:center;">
+                        <span style="color:#717171;">Nhận xe:</span>
+                        <select id="airbnbTimeStart" class="airbnb-time-select">
+                            <option value="08:00">08:00</option>
+                            <option value="09:00" selected>09:00</option>
+                            <option value="14:00">14:00</option>
+                        </select>
+                    </div>
+                    <div style="display:flex;gap:8px;align-items:center;">
+                        <span style="color:#717171;">Trả xe:</span>
+                        <select id="airbnbTimeEnd" class="airbnb-time-select">
+                            <option value="18:00" selected>18:00</option>
+                            <option value="20:00">20:00</option>
+                            <option value="21:00">21:00</option>
+                        </select>
+                    </div>
+                    <button type="button" class="airbnb-apply-btn" id="applyAirbnbDatesBtn">Áp dụng</button>
+                </div>
+            </div>
+        </div>
+
+        <span class="search-seg-divider"></span>
+
+        <div class="search-seg" data-seg="seats">
+            <label>Loại xe</label>
+            <div class="seg-val" id="airbnbSeatsSummary">Tất cả số chỗ</div>
+            <div class="seg-dropdown">
+                <button type="button" class="seg-option active" data-pick-seats="Tất cả số chỗ" data-type="all"><span>Tất cả số chỗ</span></button>
+                <button type="button" class="seg-option" data-pick-seats="4 - 5 chỗ" data-type="4-seats"><span>4 - 5 chỗ</span></button>
+                <button type="button" class="seg-option" data-pick-seats="7 chỗ" data-type="7-seats"><span>7 chỗ</span></button>
+            </div>
+        </div>
+
+        <button type="button" class="search-go-circle" id="@(isFind ? "btnSearchAction" : "airbnbHomeSearchBtn")">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <span>Tìm kiếm</span>
+        </button>
+    </div>
+</section>

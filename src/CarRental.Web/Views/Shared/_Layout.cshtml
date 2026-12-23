@@ -27,16 +27,12 @@
             <a href="/" class="logo" aria-label="AZU Car - Trang chủ">
                 <img src="~/images/logo_transparent.png" alt="AZU Car Logo" class="brand-logo-img">
             </a>
-            
-            <nav class="nav-links" aria-label="Điều hướng chính">
-                <a href="/find" id="find-nav-link" class="nav-find-car-btn"><i class="fa-solid fa-magnifying-glass"></i> Tìm xe</a>
-                <a href="/about" id="about-nav-link" class="@(isAboutPage ? "active" : "")">Về AZU Car</a>
-                <a href="@(User.IsInRole("Owner") ? "/owner" : "/become-owner")" id="owner-nav-link" class="@(isOwnerPage ? "active" : "")">@(User.IsInRole("Owner") ? "Quản lý xe" : "Trở thành chủ xe")</a>
-                <a href="/account#trips" id="trips-nav-link" class="@(isTripsPage ? "active" : "")">Lịch sử thuê</a>
-                <a href="/support" id="support-nav-link" class="@(isSupportPage ? "active" : "")">Trợ giúp</a>
-                @if (User.IsInRole("Admin") || User.IsInRole("Staff"))
+
+            <nav class="header-tabs" aria-label="Điều hướng chính">
+                <a href="/find" id="find-nav-link" class="header-tab @(isFindPage ? "active" : "")">Thuê xe</a>
+                @if (!User.IsInRole("Owner"))
                 {
-                    <a href="/admin/index.html" id="admin-nav-link" style="color: #c49a49; font-weight: 700;"><i class="fa-solid fa-gauge-high"></i> Quản trị</a>
+                    <a href="/become-owner" class="header-tab @(reqPath.StartsWith("/become-owner") ? "active" : "")">Trở thành chủ xe</a>
                 }
             </nav>
 
@@ -48,6 +44,19 @@
 
                 <!-- User Authenticated Action Center -->
                 <div id="user-auth-actions" class="user-auth-actions" style="display:none;">
+                    @if (User.IsInRole("Owner"))
+                    {
+                        <a href="/owner" id="owner-nav-link" class="header-right-link @(isOwnerPage ? "active" : "")">Quản lý xe</a>
+                    }
+                    else
+                    {
+                        <a href="/become-owner" id="owner-nav-link" style="display:none;"></a>
+                    }
+                    <a href="/account#trips" id="trips-nav-link" class="header-right-link @(isTripsPage ? "active" : "")">Lịch sử thuê</a>
+                    @if (User.IsInRole("Admin") || User.IsInRole("Staff"))
+                    {
+                        <a href="/admin/index.html" id="admin-nav-link" class="header-right-link" style="color: #c49a49; font-weight: 700;"><i class="fa-solid fa-gauge-high"></i> Quản trị</a>
+                    }
                     <!-- Notification Center -->
                     <div class="user-notif-wrapper" id="userNotifWrapper">
                         <button type="button" class="user-notif-btn" id="userNotificationBtn" aria-label="Thông báo" aria-expanded="false" title="Thông báo hệ thống">
@@ -92,26 +101,29 @@
                             </div>
                             <div class="user-dropdown-divider"></div>
                             <a href="/account" class="user-dropdown-item" role="menuitem">
-                                <i class="fa-regular fa-user"></i>
-                                <span>Hồ sơ của tôi</span>
-                            </a>
-                            <a href="/account#cards" class="user-dropdown-item" role="menuitem">
-                                <i class="fa-regular fa-credit-card"></i>
-                                <span>Thẻ thanh toán</span>
+                                <i class="fa-solid fa-gear"></i>
+                                <span>Cài đặt tài khoản</span>
                             </a>
                             <a href="/account#trips" class="user-dropdown-item" role="menuitem">
                                 <i class="fa-solid fa-clock-rotate-left"></i>
-                                <span>Lịch sử chuyến</span>
+                                <span>Lịch sử thuê</span>
                             </a>
                             <a href="/account#favorites" class="user-dropdown-item" role="menuitem">
                                 <i class="fa-regular fa-heart"></i>
                                 <span>Xe đã lưu</span>
                             </a>
-                            <div class="user-dropdown-divider"></div>
-                            <a href="/account#password" class="user-dropdown-item" role="menuitem">
-                                <i class="fa-solid fa-key"></i>
-                                <span>Đổi mật khẩu</span>
-                            </a>
+                            @if (User.IsInRole("Owner"))
+                            {
+                                <div class="user-dropdown-divider"></div>
+                                <a href="/owner" class="user-dropdown-item" role="menuitem">
+                                    <i class="fa-solid fa-key"></i>
+                                    <span>Quản lý xe</span>
+                                </a>
+                                <a href="/carregistermode?start=true" class="user-dropdown-item" role="menuitem">
+                                    <i class="fa-solid fa-plus"></i>
+                                    <span>Đăng ký xe mới</span>
+                                </a>
+                            }
                             <div class="user-dropdown-divider"></div>
                             <button type="button" class="user-dropdown-item is-danger" id="btnUserHeaderLogout" role="menuitem">
                                 <i class="fa-solid fa-arrow-right-from-bracket"></i>
@@ -146,7 +158,7 @@
                 <ul>
                     <li><a href="/about">Về chúng tôi</a></li>
                     <li><a href="/about#features">Tính năng</a></li>
-                    <li><a href="/account#privacy">Chính sách bảo vệ dữ liệu</a></li>
+                    <li><a href="/privacy">Chính sách bảo vệ dữ liệu</a></li>
                 </ul>
             </div>
             <div class="footer-col">
@@ -154,6 +166,7 @@
                 <ul>
                     <li><a href="/find">Thuê xe tự lái</a></li>
                     <li><a href="/become-owner">Đăng ký chủ xe</a></li>
+                    <li><a href="/guide">Hướng dẫn đặt xe</a></li>
                     <li><a href="/support">Hỗ trợ khách hàng</a></li>
                 </ul>
             </div>
@@ -168,9 +181,9 @@
             <div class="container footer-bottom-flex">
                 <p>2026 AZU Car Việt Nam. Bảo lưu mọi quyền lợi.</p>
                 <div class="footer-bottom-links">
-                    <a href="/account#privacy">Điều khoản dịch vụ</a>
-                    <a href="/account#privacy">Chính sách hoạt động</a>
-                    <a href="/account#privacy">Quy chế hoạt động</a>
+                    <a href="/privacy">Điều khoản dịch vụ</a>
+                    <a href="/privacy">Chính sách hoạt động</a>
+                    <a href="/privacy">Quy chế hoạt động</a>
                 </div>
             </div>
         </div>
@@ -196,6 +209,7 @@
     <script src="~/js/dispute-modal.js" asp-append-version="true"></script>
     <script src="~/js/trip-handover-modal.js" asp-append-version="true"></script>
     <script src="~/js/index.js" asp-append-version="true"></script>
+    <script src="~/js/airbnb-search.js" asp-append-version="true"></script>
     <script src="~/js/user-nav.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>

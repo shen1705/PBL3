@@ -245,149 +245,172 @@
             </section>`;
         };
 
-        let tabContent = '';
-        if (tab === 'handover') {
-            tabContent = `<div class="trip-handover-grid">
-                ${renderHandover('Pickup', isOwner ? 'Bàn giao xe' : 'Nhận xe', ['Accepted', 'Ongoing'].includes(status))}
-                ${renderHandover('Return', isOwner ? 'Nhận lại xe' : 'Trả xe', status === 'Ongoing')}
+        const stepNum = status === 'Completed' ? 4 : status === 'Ongoing' ? 3 : (status === 'Accepted' || status === 'Pending') ? 2 : 1;
+        const seqSteps = [
+            { n: 1, l: 'Đặt xe' },
+            { n: 2, l: 'Đã cọc' },
+            { n: 3, l: 'Đang thuê' },
+            { n: 4, l: 'Thanh toán 75% &amp; Hoàn tất' }
+        ].map((st, idx) => `
+            ${idx > 0 ? '<div class="seq-line"></div>' : ''}
+            <div class="seq-step ${stepNum > st.n ? 'done' : stepNum === st.n ? 'current' : ''}">
+                <span class="seq-dot">${stepNum > st.n ? '<i class="fa-solid fa-check"></i>' : st.n}</span>
+                ${st.l}
             </div>
-            ${booking.hasDispute ? `<div class="trip-detail-notice is-warning">Đơn có khiếu nại: ${escapeHtml(booking.disputeStatus || 'Đang xử lý')}.</div>` : ''}`;
-        } else if (tab === 'contract') {
-            const reviews = Array.isArray(booking.reviews) ? booking.reviews : [];
-            tabContent = `<div class="trip-detail-section">
-                <h3>Thông tin hợp đồng</h3>
-                ${detailRow('Mã đơn', `#${booking.bookingId}`)}
-                ${detailRow('Người thuê', booking.renterName)}
-                ${detailRow('Chủ xe', booking.ownerName)}
-                ${detailRow('Nhận xe', formatDate(booking.startDate, true))}
-                ${detailRow('Trả xe', formatDate(booking.endDate, true))}
-                ${detailRow('Tổng thời gian thuê', `${booking.rentalDays || 0} ngày`)}
-                ${booking.pricePerDayAtBooking != null ? detailRow('Giá thuê cơ bản mỗi ngày', formatMoney(booking.pricePerDayAtBooking)) : ''}
-                ${detailRow('Tổng giá thuê', formatMoney(booking.priceLockedTotal))}
-                ${detailRow('Ngày đặt', formatDate(booking.createdAt, true))}
-                ${booking.responseDeadline ? detailRow('Hạn phản hồi', formatDate(booking.responseDeadline, true)) : ''}
-                ${booking.rejectReason ? detailRow('Lý do từ chối', booking.rejectReason) : ''}
-                ${booking.cancelReason ? detailRow('Lý do hủy', booking.cancelReason) : ''}
-                <div class="trip-detail-clauses">
-                    <h4>Điều khoản áp dụng</h4>
-                    <ul>
-                        <li>Thanh toán 100% online tổng giá thuê qua sàn AZU Car; không trả tiền thuê bằng tiền mặt khi nhận xe.</li>
-                        <li>Chỉ có thể hủy khi đơn đang chờ duyệt hoặc đã được duyệt; đơn đã duyệt không thể hủy từ thời điểm nhận xe.</li>
-                        <li>Nếu phát sinh sự cố trong quá trình giao nhận hoặc vận hành xe, gửi báo sự cố kèm bằng chứng để Staff xác minh và xử lý theo quy trình khiếu nại.</li>
-                    </ul>
-                </div>
-                <div class="trip-terms-consent">
-                    ${booking.termsAcceptedAt
-                        ? `<span class="trip-terms-confirmed"><i class="fa-solid fa-circle-check"></i> Đã đồng ý lúc ${escapeHtml(formatDate(booking.termsAcceptedAt, true))}</span>`
-                        : `<label><input type="checkbox" data-trip-terms-checkbox><span>Tôi đã đọc và đồng ý với các điều khoản trên.</span></label><button type="button" class="trip-detail-action is-primary" data-trip-detail-action="accept-terms" disabled>Xác nhận đồng ý</button>`}
-                </div>
-                <button type="button" class="trip-detail-action is-secondary trip-print-contract" data-trip-detail-action="print"><i class="fa-solid fa-print"></i> In / Lưu PDF</button>
-            </div>
-            ${reviews.length ? `<div class="trip-detail-section"><h3>Đánh giá</h3>${reviews.map(review => `<p class="trip-detail-review"><strong>${escapeHtml(review.rating)} / 5</strong> · ${escapeHtml(review.comment || 'Không có nhận xét.')}</p>`).join('')}</div>` : ''}`;
-        } else {
-            const vehicleName = booking.vehicleName || 'Xe thuê';
-            const image = window.AzuVehicleImages?.resolve(vehicleName, booking.coverImageUrl || '') || booking.coverImageUrl || '';
-            const hasPriceBreakdown = booking.pricePerDayAtBooking != null &&
-                booking.rentalSubtotal != null && booking.deliveryFee != null && booking.insuranceFee != null;
-            const rentalSubtotal = hasPriceBreakdown ? Number(booking.rentalSubtotal) : Number(booking.priceLockedTotal || 0);
-            const extraFees = hasPriceBreakdown ? Number(booking.deliveryFee) + Number(booking.insuranceFee) : null;
-            const feeNotes = hasPriceBreakdown
-                ? [
-                    Number(booking.deliveryFee) > 0 ? `Giao xe ${formatMoney(booking.deliveryFee)}` : '',
-                    Number(booking.insuranceFee) > 0 ? `Bảo hiểm ${formatMoney(booking.insuranceFee)}` : ''
-                ].filter(Boolean).join(' · ') || 'Chưa phát sinh'
-                : 'Chi tiết phí chưa được lưu cho đơn cũ';
-            const rawDepositStatus = String(booking.depositStatus || '').toLowerCase();
-            const depositLabel = rawDepositStatus === 'refunded'
-                ? 'Đã hoàn cọc'
-                : rawDepositStatus === 'forfeited'
-                    ? 'Đã xử lý theo đơn'
-                    : rawDepositStatus === 'cancelled' || rawDepositStatus === 'canceled'
-                        ? 'Đã giải phóng'
-                        : status === 'Pending'
-                            ? 'Đang giữ · chờ duyệt'
-                            : status === 'Completed'
-                                ? 'Đã quyết toán'
-                                : 'Đang giữ';
+        `).join('');
 
-            tabContent = `<div class="trip-detail-columns">
-                <div class="trip-detail-section">
-                    <div class="trip-detail-vehicle">
-                        ${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(vehicleName)}">` : '<div class="trip-detail-image-placeholder"><i class="fa-solid fa-car-side"></i></div>'}
-                        <div><h3>${escapeHtml(vehicleName)}</h3><p>${escapeHtml(booking.city || 'Chưa có địa điểm')}${booking.district ? ` · ${escapeHtml(booking.district)}` : ''}</p>
-                        ${booking.licensePlate ? `<p class="trip-detail-plate"><span>Biển số</span><strong>${escapeHtml(booking.licensePlate)}</strong></p>` : ''}</div>
-                    </div>
-                    <h3>Lịch trình</h3>
-                    ${detailRow('Nhận xe', formatDate(booking.startDate, true))}
-                    ${detailRow('Trả xe', formatDate(booking.endDate, true))}
-                    ${detailRow('Thời gian thuê', `${booking.rentalDays || 0} ngày`)}
-                    <details class="trip-rental-calendar" open><summary>Lịch hoạt động &amp; ngày bận</summary>${renderRentalCalendar(booking)}</details>
-                    ${(status === 'Accepted' || status === 'Ongoing') ? (() => {
-                        const endDt = new Date(booking.endDate);
-                        const pad = n => String(n).padStart(2, '0');
-                        const localMin = Number.isNaN(endDt.getTime()) ? '' : `${endDt.getFullYear()}-${pad(endDt.getMonth() + 1)}-${pad(endDt.getDate())}T${pad(endDt.getHours())}:${pad(endDt.getMinutes())}`;
-                        const nextDay = new Date(endDt.getTime() + 86400000);
-                        const localVal = Number.isNaN(nextDay.getTime()) ? '' : `${nextDay.getFullYear()}-${pad(nextDay.getMonth() + 1)}-${pad(nextDay.getDate())}T${pad(nextDay.getHours())}:${pad(nextDay.getMinutes())}`;
-                        return `<div class="trip-extend-box" style="margin-top: 14px; padding: 14px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px;">
-                            <h4 style="margin: 0 0 6px; font-size: 14px; color: #0f172a;"><i class="fa-regular fa-calendar-plus" style="color: #059669;"></i> Thuê thêm ngày (nếu lịch trống)</h4>
-                            <p style="margin: 0 0 10px; font-size: 12.5px; color: #475569;">Gia hạn ngày trả xe nếu xe chưa có lịch đặt khác. Không áp dụng phí đệm 2h hay tiền phạt; tiền thuê thêm chỉ thanh toán ở cuối chuyến.</p>
-                            <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-                                <input type="datetime-local" id="extendEndDateInput" min="${escapeHtml(localMin)}" value="${escapeHtml(localVal)}" style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px;">
-                                <button type="button" class="trip-detail-action is-primary" data-trip-detail-action="extend">Xác nhận thuê thêm</button>
-                            </div>
-                            <p class="trip-extend-feedback" style="margin: 8px 0 0; font-size: 12.5px; color: #b91c1c;" role="status"></p>
-                        </div>`;
-                    })() : ''}
-                    ${detailRow('Hình thức nhận xe', booking.deliveryMethod || 'Nhận tại địa điểm xe')}
-                    ${booking.deliveryAddress ? detailRow('Địa chỉ giao xe', booking.deliveryAddress) : ''}
-                    <h3 class="trip-detail-subheading">Thông tin khách hàng</h3>
-                    ${detailRow('Khách thuê', booking.renterName || (isOwner ? 'Khách thuê' : 'Tôi'))}
-                    ${detailRow('Số điện thoại', booking.renterPhone || 'Chưa cung cấp')}
-                    ${isOwner ? '' : `
-                    <h3 class="trip-detail-subheading">Liên hệ chủ xe</h3>
-                    ${detailRow('Chủ xe', booking.ownerName || 'Chủ xe')}
-                    ${detailRow('Số điện thoại', booking.ownerPhone || 'Chưa cung cấp')}
-                    `}
-                </div>
-                <aside class="trip-detail-payment">
-                    <h3>Cọc &amp; thanh toán</h3>
-                    <div class="trip-payment-line">
-                        <div><span>Giá thuê</span>${hasPriceBreakdown ? `<small>${formatMoney(booking.pricePerDayAtBooking)} × ${booking.rentalDays || 0} ngày</small>` : ''}</div>
-                        <strong>${formatMoney(rentalSubtotal)}</strong>
-                    </div>
-                    <div class="trip-payment-line">
-                        <div><span>Phụ phí phát sinh</span>${extraFees && extraFees > 0 ? `<small>${escapeHtml(feeNotes)}</small>` : ''}</div>
-                        <strong>${extraFees && extraFees > 0 ? formatMoney(extraFees) : '0 đ'}</strong>
-                    </div>
-                    <div class="trip-payment-total"><span>Tổng giá trị thuê</span><strong>${formatMoney(booking.priceLockedTotal)}</strong></div>
-                    <div class="trip-payment-deposit">
-                        <div class="trip-payment-line">
-                            <div><span>Tiền cọc đã đặt</span><span class="trip-payment-status">${escapeHtml(depositLabel)}</span><small>Mất tiền cọc khi hủy chuyến đã duyệt</small></div>
-                            <strong>${formatMoney(booking.depositAmount)}</strong>
-                        </div>
-                        <div class="trip-payment-line" style="margin-top: 8px; padding-top: 8px; border-top: 1px dashed #cbd5e1;">
-                            <div><span>Còn lại trả ở cuối chuyến</span><small>Bao gồm tiền thuê thêm ngày (nếu có)</small></div>
-                            <strong style="color: #059669;">${formatMoney(Math.max(0, Number(booking.priceLockedTotal || 0) - Number(booking.depositAmount || 0)))}</strong>
-                        </div>
-                        ${booking.depositReferenceCode ? `<div class="trip-payment-line" style="margin-top: 6px;"><div><span>Mã giao dịch</span></div><small>${escapeHtml(booking.depositReferenceCode)}</small></div>` : ''}
-                    </div>
-                </aside>
-            </div>
-            ${isCancelled ? `<div class="trip-detail-notice is-warning">${escapeHtml(booking.cancelReason || booking.rejectReason || badge.text)}</div>` : ''}`;
+        const vehicleName = booking.vehicleName || 'Xe thuê';
+        const image = window.AzuVehicleImages?.resolve(vehicleName, booking.coverImageUrl || '') || booking.coverImageUrl || 'https://vinfasthanoi247.com/wp-content/uploads/2025/03/e96dddcc-ac5e-4c84-ac0a-e3bbd9950979-800x600-1.jpeg';
+        const hasPriceBreakdown = booking.pricePerDayAtBooking != null && booking.rentalSubtotal != null;
+        const rentalSubtotal = hasPriceBreakdown ? Number(booking.rentalSubtotal) : Number(booking.priceLockedTotal || 0);
+        const insuranceFee = Number(booking.insuranceFee || 0);
+        const totalVal = Number(booking.priceLockedTotal || 0);
+        const depositVal = Number(booking.depositAmount || 0);
+        const remainingVal = Math.max(0, totalVal - depositVal);
+
+        let actionButtons = '';
+        if (status === 'Pending') {
+            actionButtons = isOwner
+                ? `<button type="button" class="soft-btn-primary" style="height:36px;padding:0 16px;" data-trip-detail-action="respond-accept">Duyệt đơn</button>
+                   <button type="button" class="btn-outline" style="height:36px;border-color:#fecaca;color:#dc2626;" data-trip-detail-action="respond-reject">Từ chối</button>`
+                : `<button type="button" class="flat-field-action" style="color:#dc2626;" data-trip-detail-action="cancel">Hủy đơn (Hoàn 100% cọc)</button>`;
+        } else if (status === 'Accepted') {
+            actionButtons = `${canCancel ? `<button type="button" class="flat-field-action" style="color:#dc2626;" data-trip-detail-action="cancel">Hủy đơn</button>` : ''}`;
+        } else if (status === 'Ongoing') {
+            actionButtons = `<button type="button" class="soft-btn-primary" style="height:36px;padding:0 16px;" data-trip-detail-action="handover">${isOwner ? 'Nghiệm thu trả xe' : 'Xác nhận trả xe'}</button>
+                ${booking.hasDispute ? `<span style="font-size:13px;color:#dc2626;font-weight:600;">Khiếu nại: ${escapeHtml(booking.disputeStatus || 'Đang xử lý')}</span>` : `<button type="button" class="flat-field-action" style="color:#dc2626;" data-trip-detail-action="dispute">Khiếu nại</button>`}`;
+        } else if (status === 'Completed') {
+            actionButtons = `${!booking.hasReviewed ? `<button type="button" style="height:36px;padding:0 16px;font-weight:700;background:#fffbeb;border:1px solid #f59e0b;border-radius:8px;color:#b45309;cursor:pointer;" data-trip-detail-action="review">Đánh giá</button>` : `<span style="font-size:13px;font-weight:600;color:#008641;"><i class="fa-solid fa-check" style="margin-right:4px;"></i>Đã gửi đánh giá</span>`}
+                ${booking.hasDispute ? `<span style="font-size:13px;color:#dc2626;font-weight:600;">Khiếu nại: ${escapeHtml(booking.disputeStatus || 'Đang xử lý')}</span>` : `<button type="button" class="flat-field-action" style="color:#dc2626;" data-trip-detail-action="dispute">Khiếu nại</button>`}`;
         }
 
-        return `<div class="trip-detail-heading">
-            <a class="trip-detail-back" href="${backHref}" style="text-decoration: none;"><i class="fa-solid fa-arrow-left"></i> ${backLabel}</a>
-            <div class="trip-detail-title-row"><h2>Chi tiết đơn thuê #${escapeHtml(booking.bookingId)}</h2><span class="trip-status" style="background:${badge.bg};color:${badge.color}">${escapeHtml(badge.text)}</span></div>
-        </div>
-        <div class="trip-progress" aria-label="Tiến trình chuyến thuê">${stepMarkup}</div>
-        ${renderTasks()}
-        <div class="trip-detail-tabs" role="tablist" aria-label="Thông tin đơn thuê">
-            <button type="button" role="tab" aria-selected="${tab === 'overview'}" data-trip-detail-tab="overview">Tổng quan</button>
-            <button type="button" role="tab" aria-selected="${tab === 'handover'}" data-trip-detail-tab="handover">Giao &amp; trả xe</button>
-            <button type="button" role="tab" aria-selected="${tab === 'contract'}" data-trip-detail-tab="contract">Hợp đồng</button>
-        </div>
-        ${tabContent}`;
+        let tabContent = '';
+        if (tab === 'contract') {
+            const reviews = Array.isArray(booking.reviews) ? booking.reviews : [];
+            tabContent = `
+                <div class="soft-card-box" style="margin-bottom:18px;">
+                    <h3 style="font-size:15px;font-weight:700;margin-bottom:12px;">Thông tin hợp đồng</h3>
+                    <div class="flat-field-list">
+                        <div class="flat-field-row" style="padding:12px 0;"><span class="flat-field-value">Mã đơn</span><strong>#${escapeHtml(booking.bookingId)}</strong></div>
+                        <div class="flat-field-row" style="padding:12px 0;"><span class="flat-field-value">Người thuê</span><strong>${escapeHtml(booking.renterName || '—')}</strong></div>
+                        <div class="flat-field-row" style="padding:12px 0;"><span class="flat-field-value">Chủ xe</span><strong>${escapeHtml(booking.ownerName || '—')}</strong></div>
+                        <div class="flat-field-row" style="padding:12px 0;"><span class="flat-field-value">Trạng thái điều khoản</span><strong>${booking.termsAcceptedAt ? `Đã đồng ý lúc ${escapeHtml(formatDate(booking.termsAcceptedAt, true))}` : 'Chờ xác nhận điều khoản'}</strong></div>
+                    </div>
+                    <div style="display:flex;gap:12px;align-items:center;margin-top:14px;flex-wrap:wrap;">
+                        ${!booking.termsAcceptedAt ? `<label style="display:flex;align-items:center;gap:8px;font-size:13px;"><input type="checkbox" data-trip-terms-checkbox> Tôi đồng ý điều khoản thuê xe</label><button type="button" class="trip-detail-action is-primary" data-trip-detail-action="accept-terms" disabled>Xác nhận đồng ý</button>` : ''}
+                        <button type="button" class="trip-detail-action is-secondary" data-trip-detail-action="print"><i class="fa-solid fa-print" style="margin-right:6px;"></i>In / Lưu PDF</button>
+                    </div>
+                </div>
+                <div class="soft-card-box">
+                    <h3 style="font-size:15px;font-weight:700;margin-bottom:12px;">Biên bản bàn giao xe</h3>
+                    <div class="flat-field-list">
+                        <div class="flat-field-row" style="padding:14px 0;display:block;">
+                            ${renderHandover('Pickup', isOwner ? 'Bàn giao nhận xe (Pickup)' : 'Bàn giao nhận xe (Pickup)', ['Accepted', 'Ongoing'].includes(status))}
+                        </div>
+                        <div class="flat-field-row" style="padding:14px 0;border-bottom:none;display:block;">
+                            ${renderHandover('Return', isOwner ? 'Bàn giao trả xe (Return)' : 'Bàn giao trả xe (Return)', status === 'Ongoing')}
+                        </div>
+                    </div>
+                </div>
+                ${reviews.length ? `<div class="soft-card-box" style="margin-top:18px;"><h3 style="font-size:15px;font-weight:700;margin-bottom:8px;">Đánh giá</h3>${reviews.map(r => `<p style="font-size:13.5px;color:#334155;"><strong>${escapeHtml(r.rating)}/5</strong> · ${escapeHtml(r.comment || '')}</p>`).join('')}</div>` : ''}
+            `;
+        } else {
+            tabContent = `
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px;">
+                    <div class="soft-card-box">
+                        <h3 style="font-size:15px;font-weight:700;margin-bottom:12px;">Thông tin xe thuê</h3>
+                        <div style="display:flex;gap:14px;align-items:center;margin-bottom:14px;">
+                            <img src="${escapeHtml(image)}" alt="${escapeHtml(vehicleName)}" style="width:104px;height:70px;object-fit:cover;border-radius:8px;border:1px solid #ebebeb;">
+                            <div>
+                                <div style="font-size:15px;font-weight:700;color:#222222;">${escapeHtml(vehicleName)}</div>
+                                <div style="font-size:13px;color:#717171;">${escapeHtml(booking.licensePlate || '—')}</div>
+                                <div style="font-size:12.5px;color:#717171;">${escapeHtml(booking.city || 'TP. Đà Nẵng')}${booking.district ? `, ${escapeHtml(booking.district)}` : ''}</div>
+                            </div>
+                        </div>
+                        <div class="flat-field-list">
+                            <div class="flat-field-row" style="padding:10px 0;"><span class="flat-field-value">Chủ xe</span><strong style="font-size:14px;color:#222222;">${escapeHtml(booking.ownerName || '—')}${booking.ownerPhone ? ` • ${escapeHtml(booking.ownerPhone)}` : ''}</strong></div>
+                            <div class="flat-field-row" style="padding:10px 0;border-bottom:none;"><span class="flat-field-value">Khách thuê</span><strong style="font-size:14px;color:#222222;">${escapeHtml(booking.renterName || '—')}${booking.renterPhone ? ` • ${escapeHtml(booking.renterPhone)}` : ''}</strong></div>
+                        </div>
+                    </div>
+
+                    <div class="soft-card-box">
+                        <h3 style="font-size:15px;font-weight:700;margin-bottom:12px;">Lịch trình thuê</h3>
+                        <div class="flat-field-list">
+                            <div class="flat-field-row" style="padding:10px 0;"><span class="flat-field-value">Nhận xe</span><strong style="font-size:14px;color:#222222;">${escapeHtml(formatDate(booking.startDate, true))}</strong></div>
+                            <div class="flat-field-row" style="padding:10px 0;"><span class="flat-field-value">Trả xe</span><strong style="font-size:14px;color:#222222;">${escapeHtml(formatDate(booking.endDate, true))}</strong></div>
+                            <div class="flat-field-row" style="padding:10px 0;"><span class="flat-field-value">Thời lượng</span><strong style="font-size:14px;color:#222222;">${escapeHtml(booking.rentalDays || 0)} ngày</strong></div>
+                            <div class="flat-field-row" style="padding:10px 0;border-bottom:none;"><span class="flat-field-value">Địa điểm nhận xe</span><strong style="font-size:14px;color:#222222;">${escapeHtml(booking.deliveryAddress || booking.deliveryMethod || 'Nhận tại địa điểm xe')}</strong></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="soft-card-box" style="margin-bottom:18px;">
+                    <h3 style="font-size:15px;font-weight:700;margin-bottom:12px;">Cọc &amp; Thanh toán</h3>
+                    <div class="flat-field-list">
+                        <div class="flat-field-row" style="padding:12px 0;">
+                            <span class="flat-field-value">Giá thuê (${booking.pricePerDayAtBooking != null ? `${formatMoney(booking.pricePerDayAtBooking)} × ${booking.rentalDays || 0} ngày` : `${booking.rentalDays || 0} ngày`})</span>
+                            <strong style="font-size:14px;">${formatMoney(rentalSubtotal)}</strong>
+                        </div>
+                        ${insuranceFee > 0 ? `<div class="flat-field-row" style="padding:12px 0;"><span class="flat-field-value">Phí bảo hiểm chuyến đi</span><strong style="font-size:14px;">${formatMoney(insuranceFee)}</strong></div>` : ''}
+                        <div class="flat-field-row" style="padding:12px 0;">
+                            <span class="flat-field-value">Tổng giá trị đơn</span>
+                            <strong style="font-size:15px;color:#222222;">${formatMoney(totalVal)}</strong>
+                        </div>
+                        <div class="flat-field-row" style="padding:12px 0;">
+                            <span class="flat-field-value">Đã đặt cọc giữ xe (25%)</span>
+                            <strong style="font-size:14px;color:#008641;">${formatMoney(depositVal)} ${status === 'Rejected' || status === 'Cancelled' ? '(Đã hoàn)' : '(Đã thanh toán)'}</strong>
+                        </div>
+                        <div class="flat-field-row" style="padding:12px 0;border-bottom:none;">
+                            <span class="flat-field-value">Thanh toán khi trả xe</span>
+                            <strong style="font-size:15px;color:${status === 'Completed' ? '#008641' : '#b88a32'};">${status === 'Completed' ? `${formatMoney(remainingVal)} (Đã tất toán)` : formatMoney(remainingVal)}</strong>
+                        </div>
+                    </div>
+                    <div style="display:flex;justify-content:flex-end;gap:12px;margin-top:16px;align-items:center;">
+                        ${actionButtons}
+                    </div>
+                    <p class="trip-detail-action-feedback" role="status" aria-live="polite" style="font-size:13px;color:#008641;margin-top:8px;"></p>
+                </div>
+
+                ${(status === 'Accepted' || status === 'Ongoing') ? (() => {
+                    const endDt = new Date(booking.endDate);
+                    const pad = n => String(n).padStart(2, '0');
+                    const localMin = Number.isNaN(endDt.getTime()) ? '' : `${endDt.getFullYear()}-${pad(endDt.getMonth() + 1)}-${pad(endDt.getDate())}T${pad(endDt.getHours())}:${pad(endDt.getMinutes())}`;
+                    const nextDay = new Date(endDt.getTime() + 86400000);
+                    const localVal = Number.isNaN(nextDay.getTime()) ? '' : `${nextDay.getFullYear()}-${pad(nextDay.getMonth() + 1)}-${pad(nextDay.getDate())}T${pad(nextDay.getHours())}:${pad(nextDay.getMinutes())}`;
+                    return `<div class="soft-card-box">
+                        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:12px;">
+                            <div>
+                                <h3 style="font-size:15px;font-weight:700;">Đặt thêm ngày / Gia hạn chuyến</h3>
+                                <p style="font-size:13px;color:#717171;margin-top:2px;">Chọn ngày trả xe mới để gia hạn nếu xe còn lịch trống.</p>
+                            </div>
+                            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                                <input type="datetime-local" id="extendEndDateInput" class="soft-input" min="${escapeHtml(localMin)}" value="${escapeHtml(localVal)}" style="width:220px;padding-right:12px;">
+                                <button type="button" class="btn-add-card" data-trip-detail-action="extend" style="border-radius:8px;">Xác nhận đặt thêm</button>
+                            </div>
+                        </div>
+                        <p class="trip-extend-feedback" style="margin:6px 0 0;font-size:12.5px;color:#b91c1c;" role="status"></p>
+                    </div>`;
+                })() : ''}
+            `;
+        }
+
+        const parentLabel = isOwner ? 'Quản lý chuyến' : 'Lịch sử thuê';
+        return `
+            <div class="inline-breadcrumbs" style="margin-bottom:12px;">
+                <a href="${backHref}">${parentLabel}</a><span>›</span><span>Đơn #${escapeHtml(booking.bookingId)}</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px;">
+                <a href="${backHref}" class="cal-nav-btn" aria-label="${backLabel}" title="${backLabel}" style="width:36px;height:36px;font-size:14px;text-decoration:none;"><i class="fa-solid fa-arrow-left"></i></a>
+                <h1 class="flat-section-title" style="margin-bottom:0;">Chi tiết đơn thuê #${escapeHtml(booking.bookingId)}</h1>
+                <span style="font-size:12px;font-weight:700;background:${badge.bg};color:${badge.color};padding:4px 10px;border-radius:999px;">${escapeHtml(badge.text)}</span>
+            </div>
+            <div class="sequence-map" style="margin-bottom:18px;">${seqSteps}</div>
+            <div class="tabs-row" role="tablist" aria-label="Thông tin đơn thuê" style="margin-bottom:18px;">
+                <button type="button" class="tab-btn ${tab !== 'contract' ? 'active' : ''}" role="tab" aria-selected="${tab !== 'contract'}" data-trip-detail-tab="overview">Tổng quan</button>
+                <button type="button" class="tab-btn ${tab === 'contract' ? 'active' : ''}" role="tab" aria-selected="${tab === 'contract'}" data-trip-detail-tab="contract">Hợp đồng &amp; Bàn giao</button>
+            </div>
+            ${tabContent}
+        `;
     }
 
     function renderCurrent() {

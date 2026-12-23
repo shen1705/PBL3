@@ -1,464 +1,415 @@
 @{
-    ViewData["Title"] = "Tài khoản của tôi - AZU Car";
+    ViewData["Title"] = "Cài đặt tài khoản - AZU Car";
 }
 
 @section Styles {
-    <link rel="stylesheet" href="~/css/mytrips.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/redesign.css" asp-append-version="true">
+    <style>
+        .dialog-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.52);
+            z-index: 300;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .account-dialog, .contract-modal-view {
+            background: #ffffff;
+            border-radius: 16px;
+            max-width: 520px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 26px 28px;
+            position: relative;
+            box-shadow: 0 20px 50px rgba(15, 23, 42, 0.22);
+        }
+        .dialog-close {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            border: 1px solid #e2e8f0;
+            background: #ffffff;
+            cursor: pointer;
+            display: grid;
+            place-items: center;
+        }
+        .account-dialog h2 { font-size: 20px; font-weight: 800; margin-bottom: 18px; color: #222222; }
+        .account-dialog .form-group { margin-bottom: 14px; }
+        .account-dialog label { display: block; font-size: 13px; font-weight: 600; color: #484848; margin-bottom: 6px; }
+        .account-dialog input, .account-dialog select {
+            width: 100%;
+            height: 42px;
+            padding: 0 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        .account-dialog .form-row-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .account-dialog .primary-button {
+            width: 100%;
+            height: 44px;
+            border: none;
+            border-radius: 8px;
+            background: #00a550;
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 14px;
+            cursor: pointer;
+            margin-top: 8px;
+        }
+        .license-upload {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 190px;
+            border: 1.5px dashed #cbd5e1;
+            border-radius: 12px;
+            background: #f8fafc;
+            cursor: pointer;
+            padding: 18px;
+            text-align: center;
+            overflow: hidden;
+        }
+        .license-upload img { max-width: 100%; max-height: 220px; border-radius: 8px; object-fit: contain; }
+        .upload-prompt { display: flex; flex-direction: column; align-items: center; gap: 6px; color: #64748b; font-size: 13px; }
+        .upload-prompt i { font-size: 28px; color: #00a550; }
+        .trips-tabs { display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+        .trip-tab, .history-filter-pill {
+            padding: 7px 16px;
+            border-radius: 999px;
+            border: 1px solid #d1d5db;
+            background: #ffffff;
+            font-size: 13px;
+            font-weight: 600;
+            color: #374151;
+            cursor: pointer;
+        }
+        .trip-tab.active, .history-filter-pill.active {
+            background: #1c2635;
+            color: #ffffff;
+            border-color: #1c2635;
+        }
+        .trips-empty-state {
+            background: #ffffff;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 40px 24px;
+            text-align: center;
+        }
+        .trips-empty-state h2 { font-size: 18px; font-weight: 700; margin: 12px 0 6px; }
+        .trips-empty-state p { font-size: 14px; color: #64748b; margin-bottom: 18px; }
+        .trips-primary-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            height: 40px;
+            padding: 0 20px;
+            border-radius: 8px;
+            background: #1c2635;
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 13.5px;
+        }
+        .payment-card-list { display: flex; flex-direction: column; gap: 12px; }
+        .payment-card-item {
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 16px 18px;
+            background: #ffffff;
+            transition: border-color 0.15s ease, background 0.15s ease;
+        }
+        .payment-card-item:hover { border-color: #b88a32; background: #fffdf8; }
+        .password-msg-alert {
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 13.5px;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+        .password-msg-alert.error { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+        .password-msg-alert.success { background: #e8f8ef; color: #008641; border: 1px solid #86efac; }
+    </style>
 }
 
-    <main class="trips-shell">
-        <aside class="trips-sidebar" aria-label="Danh mục tài khoản">
-            <div class="trips-profile">
-                <h2 class="sidebar-greeting">Xin chào bạn!</h2>
-                <strong id="trip-sidebar-name" style="display:none;"></strong>
+<main class="account-flat-shell">
+    <aside class="account-flat-sidebar" aria-label="Danh mục tài khoản">
+        <div style="padding:0 18px 18px;margin-bottom:14px;border-bottom:1px solid #ebebeb;">
+            <strong id="account-sidebar-title" style="font-size:22px;color:#222222;">Cài đặt tài khoản</strong>
+            <strong id="trip-sidebar-name" style="display:none;"></strong>
+        </div>
+        <nav class="account-flat-nav trips-side-nav">
+            <a class="account-flat-link trips-side-link active" href="#account" id="nav-account" aria-current="page"><i class="fa-regular fa-user"></i><span>Thông tin cá nhân</span></a>
+            <a class="account-flat-link trips-side-link" href="#license" id="nav-license"><i class="fa-regular fa-id-card"></i><span>Giấy phép lái xe</span></a>
+            <a class="account-flat-link trips-side-link" href="#cards" id="nav-cards"><i class="fa-regular fa-credit-card"></i><span>Thẻ thanh toán</span></a>
+            <a class="account-flat-link trips-side-link" href="#password" id="nav-password"><i class="fa-solid fa-lock"></i><span>Đăng nhập và bảo mật</span></a>
+            <a class="account-flat-link trips-side-link" href="#trips" id="nav-trips" hidden><i class="fa-solid fa-clock-rotate-left"></i><span>Lịch sử thuê xe</span></a>
+            <a class="account-flat-link trips-side-link" href="#favorites" id="nav-favorites" hidden><i class="fa-regular fa-heart"></i><span>Xe đã lưu</span></a>
+            <a class="account-flat-link trips-side-link" href="#address" id="nav-address" hidden><i class="fa-solid fa-location-dot"></i><span>Địa chỉ</span></a>
+        </nav>
+    </aside>
+
+    <!-- Tài khoản / GPLX / Thẻ thanh toán -->
+    <section class="account-flat-main" id="account-section" aria-labelledby="account-title">
+        <div class="flat-section-wrap">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+                <h1 class="flat-section-title" id="account-title" style="margin-bottom:0;">Thông tin cá nhân</h1>
+                <span id="account-trip-count" hidden>0</span>
             </div>
-            <nav class="trips-side-nav">
-                <a class="trips-side-link active" href="#account" id="nav-account" aria-current="page"><i class="fa-regular fa-user"></i><span>Tài khoản của tôi</span></a>
-                <a class="trips-side-link" href="@(User.IsInRole("Owner") ? "/owner" : "/become-owner")" id="nav-become-owner"><i class="fa-solid fa-key"></i><span id="nav-become-owner-text" class="nav-become-owner-text">@(User.IsInRole("Owner") ? "Quản lý xe" : "Trở thành chủ xe")</span></a>
-                <a class="trips-side-link" href="#cards" id="nav-cards"><i class="fa-regular fa-credit-card"></i><span>Thẻ thanh toán</span></a>
-                <a class="trips-side-link" href="#favorites" id="nav-favorites"><i class="fa-regular fa-heart"></i><span>Xe đã lưu</span></a>
-                <a class="trips-side-link" href="#trips" id="nav-trips"><i class="fa-regular fa-calendar-days"></i><span>Lịch sử thuê</span></a>
-                <a class="trips-side-link" href="#address" id="nav-address"><i class="fa-solid fa-location-dot"></i><span>Địa chỉ của tôi</span></a>
-                <a class="trips-side-link" href="#password" id="nav-password"><i class="fa-solid fa-lock"></i><span>Đổi mật khẩu</span></a>
-            </nav>
-        </aside>
 
-        <!-- Tài khoản của tôi -->
-        <section class="trips-main account-main" id="account-section" aria-labelledby="account-title">
-            <div class="section-page-heading">
-                <h1 id="account-title">Tài khoản của tôi</h1>
-            </div>
-
-            <div class="account-content">
-                <article class="panel profile-panel">
-                    <div class="panel-heading">
-                        <div class="heading-title">
-                            <h2>Thông tin tài khoản</h2>
-                            <button class="edit-icon" id="edit-profile-button" type="button" aria-label="Chỉnh sửa thông tin tài khoản"><i class="fa-solid fa-pen"></i></button>
+            <!-- Panel 1: Thông tin cá nhân (100% demo-ui flat-field-list) -->
+            <article id="profile-panel">
+                <div style="display:none;">
+                    <div data-avatar>U</div>
+                    <h3 data-name>Người dùng</h3>
+                    <span id="profile-username">---</span>
+                </div>
+                <div class="flat-field-list" id="inlineProfileList">
+                    <div class="flat-field-row" data-field-row="name">
+                        <div style="flex:1;">
+                            <div class="flat-field-label">Họ và tên</div>
+                            <div class="flat-field-value" data-name>Người dùng</div>
+                            <div class="inline-edit-box" hidden style="margin-top:10px;display:flex;gap:8px;align-items:center;max-width:420px;">
+                                <input type="text" class="soft-input" data-inline-input="name" placeholder="Nhập họ và tên">
+                                <button type="button" class="soft-btn-primary" data-inline-save="name" style="height:40px;padding:0 16px;">Lưu</button>
+                                <button type="button" class="flat-field-action" data-inline-cancel="name">Hủy</button>
+                            </div>
                         </div>
-                        <a class="trip-count" href="#trips" id="account-trip-count-btn">
-                            <i class="fa-solid fa-suitcase-rolling"></i>
-                            <strong id="account-trip-count">0</strong>
-                            <span>chuyến</span>
-                        </a>
+                        <button type="button" class="flat-field-action" data-inline-edit="name">Chỉnh sửa</button>
                     </div>
-
-                    <div class="profile-grid">
-                        <div class="identity-card">
-                            <div class="large-avatar" data-avatar>U</div>
-                            <h3 data-name>Người dùng</h3>
-                            <p style="font-size: 13px; color: #64748b; margin-top: 2px; margin-bottom: 8px;"><i class="fa-regular fa-user"></i> <span id="profile-username">---</span></p>
-                            <p class="joined-date">Tham gia: <span>Hôm nay</span></p>
-                        </div>
-
-                        <div class="profile-details">
-                            <div class="personal-details">
-                                <div class="detail-row"><span>Họ và tên</span><strong data-name>Người dùng</strong></div>
-                                <div class="detail-row"><span>Tên đăng nhập</span><strong id="profile-detail-username">---</strong></div>
-                                <div class="detail-row"><span>Ngày sinh</span><strong id="profile-birthday">Chưa cập nhật</strong></div>
-                                <div class="detail-row"><span>Giới tính</span><strong id="profile-gender">Chưa cập nhật</strong></div>
-                            </div>
-                            <div class="detail-row contact-row">
-                                <span>Số điện thoại <em class="status status-pending" id="phone-status-badge"><i class="fa-solid fa-circle-exclamation"></i> Chưa xác thực</em></span>
-                                <strong id="profile-phone">Chưa cập nhật</strong>
-                            </div>
-                            <div class="detail-row contact-row">
-                                <span>Email <em class="status status-pending" id="email-status-badge"><i class="fa-solid fa-circle-exclamation"></i> Chưa xác thực</em></span>
-                                <strong id="profile-email">Chưa cập nhật</strong>
-                            </div>
-                        </div>
-                    </div>
-                </article>
-
-                <article class="panel license-panel">
-                    <div class="license-heading">
+                    <div class="flat-field-row">
                         <div>
-                            <h2>Giấy phép lái xe</h2>
-                            <span class="status status-unverified" id="license-status-badge"><i class="fa-solid fa-circle-exclamation"></i> Chưa xác thực</span>
+                            <div class="flat-field-label">Tên đăng nhập</div>
+                            <div class="flat-field-value" id="profile-detail-username">---</div>
                         </div>
-                        <button class="outline-button" id="edit-license-button" type="button">Chỉnh sửa <i class="fa-solid fa-pen"></i></button>
                     </div>
-                    <div class="license-notice notice-warning">
-                        Khách thuê cần xác thực GPLX <strong>chính chủ</strong> đồng thời phải là người <strong>trực tiếp làm thủ tục khi nhận xe.</strong>
-                        
-                    </div>
-                    <div class="license-notice notice-success">
-                        Hình chụp cần thấy được <strong>Ảnh chân dung</strong> và <strong>Số GPLX.</strong> Bạn có thể sử dụng hình chụp GPLX bản gốc
-                        (thẻ PET) hoặc <strong>GPLX điện tử</strong> (xem trên VNeID hoặc VNeTraffic) <i class="fa-regular fa-circle-question"></i>
-                    </div>
-                    <form id="license-form" class="license-form">
-                        <div class="license-upload-column">
-                            <h3>Ảnh mặt trước GPLX</h3>
-                            <label class="license-upload" id="license-upload" for="license-image">
-                                <img id="license-image-preview" alt="Ảnh mặt trước giấy phép lái xe" hidden>
-                                <span class="upload-prompt" id="upload-prompt">
-                                    <i class="fa-solid fa-cloud-arrow-up"></i>
-                                    <span>Nhấn để tải ảnh GPLX</span>
-                                    <small>JPG, PNG hoặc WEBP</small>
-                                </span>
-                            </label>
-                            <input id="license-image" class="visually-hidden" name="image" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Chọn ảnh mặt trước giấy phép lái xe" disabled>
+                    <div class="flat-field-row" data-field-row="email">
+                        <div style="flex:1;">
+                            <div class="flat-field-label">Địa chỉ email <em id="email-status-badge" style="font-style:normal;font-size:12px;color:#b45309;margin-left:6px;">Chưa xác thực</em></div>
+                            <div class="flat-field-value" id="profile-email">Chưa cập nhật</div>
+                            <div class="inline-edit-box" hidden style="margin-top:10px;display:flex;gap:8px;align-items:center;max-width:420px;">
+                                <input type="email" class="soft-input" data-inline-input="email" placeholder="Nhập địa chỉ email">
+                                <button type="button" class="soft-btn-primary" data-inline-save="email" style="height:40px;padding:0 16px;">Lưu</button>
+                                <button type="button" class="flat-field-action" data-inline-cancel="email">Hủy</button>
+                            </div>
                         </div>
-                        <div class="license-fields">
-                            <h3>Thông tin chung</h3>
-                            <label for="license-number-input">Số GPLX</label>
-                            <input id="license-number-input" name="number" type="text" placeholder="Nhập số GPLX đã cấp" autocomplete="off" disabled required>
-                            <label for="license-holder-input">Họ và tên</label>
-                            <input id="license-holder-input" name="holder" type="text" placeholder="Nhập đầy đủ họ tên" autocomplete="name" disabled required>
-                            <label for="license-birthday-input">Ngày sinh</label>
-                            <input id="license-birthday-input" name="birthday" type="date" value="1970-01-01" disabled required>
-                            <button class="primary-button license-save-button" id="license-save-button" type="submit" hidden>Lưu thông tin</button>
+                        <button type="button" class="flat-field-action" data-inline-edit="email">Chỉnh sửa</button>
+                    </div>
+                    <div class="flat-field-row" data-field-row="phone">
+                        <div style="flex:1;">
+                            <div class="flat-field-label">Số điện thoại <em id="phone-status-badge" style="font-style:normal;font-size:12px;color:#b45309;margin-left:6px;">Chưa xác thực</em></div>
+                            <div class="flat-field-value" id="profile-phone">Chưa cập nhật</div>
+                            <div class="inline-edit-box" hidden style="margin-top:10px;display:flex;gap:8px;align-items:center;max-width:420px;">
+                                <input type="tel" class="soft-input" data-inline-input="phone" placeholder="Nhập số điện thoại">
+                                <button type="button" class="soft-btn-primary" data-inline-save="phone" style="height:40px;padding:0 16px;">Lưu</button>
+                                <button type="button" class="flat-field-action" data-inline-cancel="phone">Hủy</button>
+                            </div>
                         </div>
-                    </form>
-                </article>
+                        <button type="button" class="flat-field-action" data-inline-edit="phone">Chỉnh sửa</button>
+                    </div>
+                    <div class="flat-field-row" data-field-row="birthday">
+                        <div style="flex:1;">
+                            <div class="flat-field-label">Ngày sinh</div>
+                            <div class="flat-field-value" id="profile-birthday">Chưa cập nhật</div>
+                            <div class="inline-edit-box" hidden style="margin-top:10px;display:flex;gap:8px;align-items:center;max-width:420px;">
+                                <input type="date" class="soft-input" data-inline-input="birthday" style="padding-right:12px;">
+                                <button type="button" class="soft-btn-primary" data-inline-save="birthday" style="height:40px;padding:0 16px;">Lưu</button>
+                                <button type="button" class="flat-field-action" data-inline-cancel="birthday">Hủy</button>
+                            </div>
+                        </div>
+                        <button type="button" class="flat-field-action" data-inline-edit="birthday">Chỉnh sửa</button>
+                    </div>
+                    <div class="flat-field-row" data-field-row="gender">
+                        <div style="flex:1;">
+                            <div class="flat-field-label">Giới tính</div>
+                            <div class="flat-field-value" id="profile-gender">Chưa cập nhật</div>
+                            <div class="inline-edit-box" hidden style="margin-top:10px;display:flex;gap:8px;align-items:center;max-width:420px;">
+                                <select class="soft-input" data-inline-input="gender" style="padding-right:12px;">
+                                    <option value="">Chọn giới tính</option>
+                                    <option value="Nam">Nam</option>
+                                    <option value="Nữ">Nữ</option>
+                                    <option value="Khác">Khác</option>
+                                </select>
+                                <button type="button" class="soft-btn-primary" data-inline-save="gender" style="height:40px;padding:0 16px;">Lưu</button>
+                                <button type="button" class="flat-field-action" data-inline-cancel="gender">Hủy</button>
+                            </div>
+                        </div>
+                        <button type="button" class="flat-field-action" data-inline-edit="gender">Chỉnh sửa</button>
+                    </div>
+                </div>
+            </article>
 
-                <article class="panel payment-card-panel" id="payment-card-panel">
-                    <div class="panel-heading payment-card-heading">
-                        <div class="heading-title">
-                            <h2>Thẻ thanh toán</h2>
+            <!-- Panel 2: Giấy phép lái xe (100% demo-ui flat layout) -->
+            <article id="license-panel" hidden>
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+                    <span id="license-status-badge" style="font-size:13px;font-weight:700;color:#b45309;">Chưa xác thực</span>
+                    <button type="button" class="flat-field-action" id="edit-license-button">Chỉnh sửa</button>
+                </div>
+
+                <form id="license-form" class="flat-field-list">
+                    <div class="flat-field-row">
+                        <div style="flex:1;">
+                            <div class="flat-field-label">Số GPLX</div>
+                            <div class="flat-field-value" id="license-number-display">Chưa cập nhật</div>
+                            <input id="license-number-input" name="number" type="text" class="soft-input" style="margin-top:8px;max-width:400px;padding-right:14px;" placeholder="Nhập số GPLX đã cấp" autocomplete="off" hidden disabled required>
                         </div>
+                    </div>
+                    <div class="flat-field-row">
+                        <div style="flex:1;">
+                            <div class="flat-field-label">Họ và tên trên GPLX</div>
+                            <div class="flat-field-value" id="license-holder-display">Chưa cập nhật</div>
+                            <input id="license-holder-input" name="holder" type="text" class="soft-input" style="margin-top:8px;max-width:400px;padding-right:14px;" placeholder="Nhập đầy đủ họ tên" autocomplete="name" hidden disabled required>
+                        </div>
+                    </div>
+                    <div class="flat-field-row">
+                        <div style="flex:1;">
+                            <div class="flat-field-label">Ngày sinh</div>
+                            <div class="flat-field-value" id="license-birthday-display">Chưa cập nhật</div>
+                            <input id="license-birthday-input" name="birthday" type="date" class="soft-input" style="margin-top:8px;max-width:400px;padding-right:14px;" value="1970-01-01" hidden disabled required>
+                        </div>
+                    </div>
+                    <div class="flat-field-row" style="flex-direction:column;align-items:stretch;gap:10px;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;">
+                            <div class="flat-field-label">Ảnh mặt trước GPLX</div>
+                            <label for="license-image" class="flat-field-action" id="license-upload-trigger" style="cursor:pointer;">Cập nhật ảnh</label>
+                        </div>
+                        <label class="license-upload" id="license-upload" for="license-image" style="max-width:340px;">
+                            <img id="license-image-preview" alt="Ảnh mặt trước giấy phép lái xe" hidden>
+                            <span class="upload-prompt" id="upload-prompt">
+                                <i class="fa-solid fa-cloud-arrow-up"></i>
+                                <span>Nhấn để tải ảnh GPLX</span>
+                                <small>JPG, PNG hoặc WEBP</small>
+                            </span>
+                        </label>
+                        <input id="license-image" class="visually-hidden" name="image" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Chọn ảnh mặt trước giấy phép lái xe" disabled>
+                    </div>
+                    <div style="padding-top:16px;">
+                        <button class="soft-btn-primary" id="license-save-button" type="submit" hidden>Lưu thông tin</button>
+                    </div>
+                </form>
+            </article>
+
+            <!-- Panel 3: Thẻ thanh toán (100% demo-ui vertical stack + Thêm thẻ + dưới phải) -->
+            <article id="payment-card-panel" hidden>
+                <p style="font-size:13.5px;color:#717171;margin-bottom:16px;">Quản lý thẻ nội địa &amp; quốc tế dùng để đặt cọc 25%.</p>
+                <div class="soft-card-box">
+                    <div id="payment-card-empty" style="text-align:center;padding:24px 0;">
+                        <img src="~/images/payment-card-empty.png" alt="Chưa có thẻ nào" style="max-width:170px;height:auto;margin-bottom:10px;" asp-append-version="true">
+                        <p style="font-size:14px;color:#717171;">Bạn chưa có thẻ nào</p>
+                    </div>
+
+                    <div class="payment-card-list" id="payment-card-list" hidden></div>
+
+                    <div style="display:flex;justify-content:flex-end;margin-top:18px;">
                         <button class="btn-add-card" id="btn-open-add-card" type="button">
                             <span>Thêm thẻ</span>
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block; vertical-align:middle;"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
                         </button>
                     </div>
-
-                    <!-- Trạng thái chưa có thẻ (khớp mockup) -->
-                    <div class="payment-card-empty" id="payment-card-empty">
-                        <div class="payment-empty-illustration" aria-hidden="true">
-                            <img src="~/images/payment-card-empty.png" alt="Chưa có thẻ nào" class="payment-empty-img" style="max-width: 190px; height: auto;" asp-append-version="true">
-                        </div>
-                        <p class="payment-empty-text">Bạn chưa có thẻ nào</p>
-                    </div>
-
-                    <!-- Danh sách thẻ liên kết -->
-                    <div class="payment-card-list" id="payment-card-list" hidden></div>
-                </article>
-            </div>
-        </section>
-
-        <!-- Mục Địa chỉ của tôi -->
-        <section class="trips-main" id="address-section" aria-labelledby="address-title" hidden>
-            <div class="section-page-heading">
-                <h1 id="address-title">Địa chỉ của tôi</h1>
-            </div>
-
-            <div class="management-card address-card">
-                <div class="address-card-header">
-                    <h2>Địa chỉ đã lưu</h2>
-                    <button type="button" class="btn-add-address" id="btn-open-add-address">
-                        <i class="fa-solid fa-plus"></i> Thêm địa chỉ mới
-                    </button>
                 </div>
+            </article>
+        </div>
+    </section>
 
-                <div class="address-empty-state" id="address-empty-state">
-                    <div class="address-empty-icon" aria-hidden="true">
-                        <svg width="68" height="68" viewBox="0 0 68 68" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M34 8C29.6 8 26 11.6 26 16C26 21.2 34 29 34 29C34 29 42 21.2 42 16C42 11.6 38.4 8 34 8Z" stroke="#c49a49" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="#fff"/>
-                            <circle cx="34" cy="16" r="3" stroke="#c49a49" stroke-width="1.8" fill="none"/>
-                            <path d="M26 24C16 28 14 38 24 43C34 48 48 42 48 33C48 26 38 27 28 35C20 41 22 50 34 51" stroke="#d6a956" stroke-width="1.8" stroke-dasharray="3 3.5" fill="none"/>
-                            <path d="M31.5 35.5L36.5 40.5M36.5 35.5L31.5 40.5" stroke="#c49a49" stroke-width="1.8" stroke-linecap="round"/>
-                            <circle cx="34" cy="53" r="2.8" fill="#1c2635"/>
-                            <path d="M29 61C29 57.5 31.2 56.5 34 56.5C36.8 56.5 39 57.5 39 61" stroke="#1c2635" stroke-width="2" stroke-linecap="round"/>
-                        </svg>
-                    </div>
-                    <h3>Bạn chưa có địa chỉ</h3>
-                    <p>Lưu địa chỉ nhận xe thường xuyên (nhà riêng, công ty...) giúp bạn đặt xe nhanh chóng hơn trong những chuyến đi tiếp theo.</p>
-                </div>
+    <!-- Mục Đăng nhập và bảo mật (100% demo-ui soft inputs, no left icons) -->
+    <section class="account-flat-main" id="password-section" aria-labelledby="password-title" hidden>
+        <div class="flat-section-wrap">
+            <h1 class="flat-section-title" id="password-title">Đăng nhập và bảo mật</h1>
+            <p style="font-size:13.5px;color:#717171;margin-bottom:18px;">Để bảo mật tài khoản, vui lòng sử dụng mật khẩu mạnh và không chia sẻ cho bất kỳ ai.</p>
 
-                <div class="address-list" id="address-list" hidden></div>
-            </div>
-        </section>
-
-        <!-- Mục Lịch sử thuê -->
-        <section class="trips-main" id="trips-section" aria-labelledby="trips-title">
-            <div class="section-page-heading">
-                <h1 id="trips-title">Lịch sử thuê</h1>
-            </div>
-
-            <div class="management-card trips-card">
-                <div class="trips-tabs" role="tablist" aria-label="Loại chuyến đi">
-                    <button class="trip-tab active" id="current-trips-tab" type="button" role="tab" aria-selected="true" data-trip-type="current">Chuyến hiện tại</button>
-                    <button class="trip-tab" id="past-trips-tab" type="button" role="tab" aria-selected="false" data-trip-type="past">Lịch sử chuyến</button>
-                </div>
-
-                <div class="trips-history-filters" id="trips-history-filters" hidden>
-                    <span style="font-size: 13px; color: #64748b; font-weight: 600; margin-right: 4px;">Trạng thái:</span>
-                    <button type="button" class="history-filter-pill active" data-history-filter="all">Tất cả</button>
-                    <button type="button" class="history-filter-pill" data-history-filter="Completed">Hoàn tất</button>
-                    <button type="button" class="history-filter-pill" data-history-filter="Cancelled">Đã hủy</button>
-                </div>
-
-                <section class="trips-list" id="trips-list" hidden aria-live="polite"></section>
-                <section class="trips-empty-state" id="trips-empty" aria-labelledby="empty-trips-title">
-                    <div class="empty-art" aria-hidden="true">
-                        <span class="empty-sparkle sparkle-left"><i class="fa-solid fa-sparkles"></i></span>
-                        <i class="fa-solid fa-car-side"></i>
-                        <span class="empty-sparkle sparkle-right"><i class="fa-solid fa-sparkles"></i></span>
-                    </div>
-                    <h2 id="empty-trips-title">Bạn chưa có chuyến đi nào</h2>
-                    <p id="empty-trips-description">Hãy lên kế hoạch cho chuyến hành trình sắp tới và trải nghiệm dịch vụ xe tự lái cao cấp từ AZU Car ngay hôm nay.</p>
-                    <a class="trips-primary-link" href="/find">Khám phá xe ngay</a>
-                </section>
-                <section class="trip-detail-view" id="trip-detail-view" hidden aria-live="polite"></section>
-            </div>
-        </section>
-
-        <!-- Mục Xe đã lưu -->
-        <section class="trips-main" id="favorites-section" aria-labelledby="favorites-title" hidden>
-            <div class="section-page-heading">
-                <h1 id="favorites-title">Xe đã lưu</h1>
-            </div>
-
-            <div class="management-card favorites-card">
-                <div class="favorites-grid" id="favorites-grid" hidden></div>
-                <div class="trips-empty-state" id="favorites-empty">
-                    <div class="empty-art" aria-hidden="true">
-                        <i class="fa-regular fa-heart" style="font-size: 32px; color: #10b981;"></i>
-                    </div>
-                    <h2 id="empty-fav-title">Bạn chưa lưu xe nào</h2>
-                    <p id="empty-fav-description">Nhấn vào biểu tượng trái tim trên các bài đăng xe để lưu lại những chiếc xe bạn yêu thích và xem lại tại đây.</p>
-                    <a class="trips-primary-link" href="/find">Khám phá xe ngay</a>
-                </div>
-            </div>
-        </section>
-
-        <!-- Mục Chính sách bảo vệ dữ liệu -->
-        <section class="trips-main" id="privacy-section" aria-labelledby="privacy-title" hidden>
-            <div class="section-page-heading">
-                <h1 id="privacy-title">Chính sách bảo vệ dữ liệu</h1>
-            </div>
-
-            <div class="simple-doc-card">
-                <!-- Điều khoản chính sách bảo mật -->
-                <div class="doc-section">
-                    <h2 class="doc-sec-title">Chính sách & Quy định bảo mật</h2>
-                    <div class="doc-links-list">
-                        <a href="javascript:void(0)" class="doc-link-item" id="openPersonalPrivacyLink">
-                            <i class="fa-regular fa-file-lines"></i>
-                            <span>Chính sách bảo vệ cá nhân</span>
-                            <span class="chevron">›</span>
-                        </a>
-                        <a href="javascript:void(0)" class="doc-link-item" id="openTripPrivacyLink">
-                            <i class="fa-regular fa-file-lines"></i>
-                            <span>Chính sách bảo vệ chuyến đi</span>
-                            <span class="chevron">›</span>
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Mục Đổi mật khẩu -->
-        <section class="trips-main" id="password-section" aria-labelledby="password-title" hidden>
-            <div class="section-page-heading">
-                <h1 id="password-title">Đổi mật khẩu</h1>
-            </div>
-
-            <div class="management-card password-card">
-                <div class="password-card-header">
-                    <div class="password-card-text">
-                        <h2>Thiết lập mật khẩu mới</h2>
-                        <p>Để bảo mật tài khoản, vui lòng sử dụng mật khẩu mạnh và không chia sẻ cho bất kỳ ai.</p>
+            <form id="password-page-form" class="flat-field-list" autocomplete="off">
+                <div class="flat-field-row" style="flex-direction:column;align-items:stretch;gap:8px;">
+                    <label for="current-password-input" class="flat-field-label">Mật khẩu hiện tại</label>
+                    <div class="soft-input-wrap" style="max-width:420px;">
+                        <input id="current-password-input" class="soft-input" name="currentPassword" type="password" placeholder="Nhập mật khẩu hiện tại" autocomplete="current-password" required>
+                        <button type="button" class="soft-eye-btn btn-toggle-eye" aria-label="Hiện/ẩn mật khẩu" tabindex="-1">
+                            <i class="fa-regular fa-eye"></i>
+                        </button>
                     </div>
                 </div>
 
-                <div class="password-card-body">
-                    <form id="password-page-form" class="password-page-form" autocomplete="off">
-                        <div class="password-field-group">
-                            <label for="current-password-input">Mật khẩu hiện tại <span class="required-star">*</span></label>
-                            <div class="password-input-wrap">
-                                <i class="fa-solid fa-lock pass-icon-left"></i>
-                                <input id="current-password-input" name="currentPassword" type="password" placeholder="Nhập mật khẩu hiện tại" autocomplete="current-password" required>
-                                <button type="button" class="btn-toggle-eye" aria-label="Hiện/ẩn mật khẩu" tabindex="-1">
-                                    <i class="fa-regular fa-eye"></i>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div class="password-field-group">
-                            <label for="new-password-input">Mật khẩu mới <span class="required-star">*</span></label>
-                            <div class="password-input-wrap">
-                                <i class="fa-solid fa-key pass-icon-left"></i>
-                                <input id="new-password-input" name="newPassword" type="password" placeholder="Nhập mật khẩu mới (tối thiểu 6 ký tự)" minlength="6" autocomplete="new-password" required>
-                                <button type="button" class="btn-toggle-eye" aria-label="Hiện/ẩn mật khẩu" tabindex="-1">
-                                    <i class="fa-regular fa-eye"></i>
-                                </button>
-                            </div>
-                            <div class="password-rules-box">
-                                <small class="rule-item" id="rule-length"><i class="fa-solid fa-circle-check"></i> Tối thiểu 6 ký tự</small>
-                                <small class="rule-item" id="rule-diff"><i class="fa-solid fa-circle-info"></i> Không trùng mật khẩu hiện tại</small>
-                            </div>
-                        </div>
-
-                        <div class="password-field-group">
-                            <label for="confirm-password-input">Xác nhận mật khẩu mới <span class="required-star">*</span></label>
-                            <div class="password-input-wrap">
-                                <i class="fa-solid fa-lock pass-icon-left"></i>
-                                <input id="confirm-password-input" name="confirmPassword" type="password" placeholder="Nhập lại mật khẩu mới" minlength="6" autocomplete="new-password" required>
-                                <button type="button" class="btn-toggle-eye" aria-label="Hiện/ẩn mật khẩu" tabindex="-1">
-                                    <i class="fa-regular fa-eye"></i>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div class="password-msg-alert" id="password-msg-alert" hidden></div>
-
-                        <div class="password-actions">
-                            <button class="primary-button btn-save-password" type="submit" id="btn-save-password">
-                                Cập nhật mật khẩu
-                            </button>
-                        </div>
-                    </form>
+                <div class="flat-field-row" style="flex-direction:column;align-items:stretch;gap:8px;">
+                    <label for="new-password-input" class="flat-field-label">Mật khẩu mới</label>
+                    <div class="soft-input-wrap" style="max-width:420px;">
+                        <input id="new-password-input" class="soft-input" name="newPassword" type="password" placeholder="Nhập mật khẩu mới (tối thiểu 6 ký tự)" minlength="6" autocomplete="new-password" required>
+                        <button type="button" class="soft-eye-btn btn-toggle-eye" aria-label="Hiện/ẩn mật khẩu" tabindex="-1">
+                            <i class="fa-regular fa-eye"></i>
+                        </button>
+                    </div>
+                    <div style="display:flex;gap:14px;font-size:12px;color:#717171;">
+                        <span class="rule-item" id="rule-length">• Tối thiểu 6 ký tự</span>
+                        <span class="rule-item" id="rule-diff">• Không trùng mật khẩu hiện tại</span>
+                    </div>
                 </div>
-            </div>
-        </section>
-    </main>
 
-    <!-- Modal Chính sách -->
-    <div class="dialog-backdrop" id="privacyDocModal" hidden>
-        <div class="contract-modal-view" role="dialog" aria-modal="true" aria-labelledby="privacyModalTitle">
-            <button class="dialog-close" type="button" data-close-dialog aria-label="Đóng"><i class="fa-solid fa-xmark"></i></button>
-            <div class="contract-modal-header">
-                <div>
-                    <h2 id="privacyModalTitle">CHÍNH SÁCH BẢO VỆ DỮ LIỆU CÁ NHÂN</h2>
-                    <p id="privacyModalSubtitle">Tuân thủ Nghị định 13/2023/NĐ-CP của Chính phủ</p>
+                <div class="flat-field-row" style="flex-direction:column;align-items:stretch;gap:8px;border-bottom:none;">
+                    <label for="confirm-password-input" class="flat-field-label">Xác nhận mật khẩu mới</label>
+                    <div class="soft-input-wrap" style="max-width:420px;">
+                        <input id="confirm-password-input" class="soft-input" name="confirmPassword" type="password" placeholder="Nhập lại mật khẩu mới" minlength="6" autocomplete="new-password" required>
+                        <button type="button" class="soft-eye-btn btn-toggle-eye" aria-label="Hiện/ẩn mật khẩu" tabindex="-1">
+                            <i class="fa-regular fa-eye"></i>
+                        </button>
+                    </div>
                 </div>
-                <span class="badge-status active" id="privacyModalBadge"><i class="fa-solid fa-circle-check"></i> Quy chuẩn an toàn</span>
+
+                <div class="password-msg-alert" id="password-msg-alert" hidden></div>
+
+                <div style="padding-top:18px;">
+                    <button class="soft-btn-primary" type="submit" id="btn-save-password">Cập nhật mật khẩu</button>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <!-- Mục Lịch sử thuê -->
+    <section class="account-flat-main" id="trips-section" aria-labelledby="trips-title" hidden>
+        <div class="flat-section-wrap is-wide">
+            <h1 class="flat-section-title" id="trips-title">Lịch sử thuê xe</h1>
+
+            <div class="tabs-row" id="renterTripFilterTabs" style="margin-bottom:16px;">
+                <button type="button" class="tab-btn active" data-renter-status-filter="all">Tất cả (0)</button>
+                <button type="button" class="tab-btn" data-renter-status-filter="Pending">Chờ duyệt (0)</button>
+                <button type="button" class="tab-btn" data-renter-status-filter="Accepted">Đã duyệt (0)</button>
+                <button type="button" class="tab-btn" data-renter-status-filter="Ongoing">Đang thuê (0)</button>
+                <button type="button" class="tab-btn" data-renter-status-filter="Completed">Hoàn tất (0)</button>
+                <button type="button" class="tab-btn" data-renter-status-filter="Rejected">Đã từ chối (0)</button>
             </div>
 
-            <div class="contract-preview-body" id="privacyModalBody">
-                <!-- Nội dung chính sách -->
-            </div>
+            <section class="owner-car-list" id="trips-list" hidden aria-live="polite"></section>
+            <section class="trips-empty-state" id="trips-empty" aria-labelledby="empty-trips-title">
+                <i class="fa-solid fa-car-side" style="font-size:30px;color:#00a550;"></i>
+                <h2 id="empty-trips-title">Bạn chưa có chuyến đi nào</h2>
+                <p id="empty-trips-description">Hãy lên kế hoạch cho chuyến hành trình sắp tới cùng AZU Car.</p>
+                <a class="trips-primary-link" href="/find">Khám phá xe ngay</a>
+            </section>
+            <section class="trip-detail-view" id="trip-detail-view" hidden aria-live="polite"></section>
+        </div>
+    </section>
 
-            <div class="contract-modal-actions">
-                <button class="btn-download-contract" type="button" onclick="window.print()">
-                    <i class="fa-solid fa-print"></i> In / Tải PDF
-                </button>
-                <button class="primary-button" type="button" id="closePrivacyDocModalBtn">
-                    Đóng lại
-                </button>
+    <!-- Mục Xe đã lưu -->
+    <section class="account-flat-main" id="favorites-section" aria-labelledby="favorites-title" hidden>
+        <div class="flat-section-wrap is-wide">
+            <h1 class="flat-section-title" id="favorites-title">Xe đã lưu</h1>
+            <div class="cars-grid" id="favorites-grid" hidden></div>
+            <div class="trips-empty-state" id="favorites-empty">
+                <i class="fa-regular fa-heart" style="font-size:30px;color:#00a550;"></i>
+                <h2 id="empty-fav-title">Bạn chưa lưu xe nào</h2>
+                <p id="empty-fav-description">Nhấn vào biểu tượng trái tim trên các bài đăng xe để lưu lại những chiếc xe bạn yêu thích.</p>
+                <a class="trips-primary-link" href="/find">Khám phá xe ngay</a>
             </div>
         </div>
-    </div>
+    </section>
 
-    <!-- Modal Profile -->
-    <div class="dialog-backdrop" id="profile-dialog" hidden>
-        <section class="account-dialog" role="dialog" aria-modal="true" aria-labelledby="profile-dialog-title">
-            <button class="dialog-close" type="button" data-close-dialog aria-label="Đóng"><i class="fa-solid fa-xmark"></i></button>
-            <h2 id="profile-dialog-title">Chỉnh sửa thông tin</h2>
-            <form id="profile-form">
-                <div class="form-group">
-                    <label for="edit-name">Họ và tên</label>
-                    <input id="edit-name" name="name" type="text" placeholder="Nhập họ và tên của bạn" required>
-                </div>
-                <div class="form-group">
-                    <label for="edit-phone">Số điện thoại</label>
-                    <input id="edit-phone" name="phone" type="tel" placeholder="Nhập số điện thoại">
-                </div>
-                <div class="form-group">
-                    <label for="edit-email">Email</label>
-                    <input id="edit-email" name="email" type="email" placeholder="Nhập địa chỉ email">
-                </div>
-                <div class="form-row-grid">
-                    <div class="form-group">
-                        <label for="edit-birthday">Ngày sinh</label>
-                        <input id="edit-birthday" name="birthday" type="date">
-                    </div>
-                    <div class="form-group">
-                        <label for="edit-gender">Giới tính</label>
-                        <select id="edit-gender" name="gender">
-                            <option value="">Chọn giới tính</option>
-                            <option value="Nam">Nam</option>
-                            <option value="Nữ">Nữ</option>
-                            <option value="Khác">Khác</option>
-                        </select>
-                    </div>
-                </div>
-                <button class="primary-button" type="submit">Lưu thay đổi</button>
-            </form>
-        </section>
-    </div>
-
-    <!-- Dialog Thêm địa chỉ mới -->
-    <div class="dialog-backdrop" id="add-address-dialog" hidden>
-        <section class="account-dialog add-address-dialog" role="dialog" aria-modal="true" aria-labelledby="add-address-dialog-title">
-            <button class="dialog-close" type="button" data-close-dialog aria-label="Đóng"><i class="fa-solid fa-xmark"></i></button>
-
-            <div class="add-address-header">
-                <h2 id="add-address-dialog-title">Thêm địa chỉ mới</h2>
-                <div class="default-address-toggle">
-                    <span>Đặt làm địa chỉ mặc định</span>
-                    <label class="switch-toggle" title="Đặt làm địa chỉ mặc định">
-                        <input type="checkbox" id="address-is-default" name="isDefault">
-                        <span class="slider"></span>
-                    </label>
-                </div>
-            </div>
-
-            <form id="new-address-form">
-                <!-- Loại địa điểm -->
-                <div class="form-group">
-                    <label class="form-label">Loại địa điểm</label>
-                    <div class="place-type-group">
-                        <button type="button" class="place-type-btn active" data-type="Nhà riêng">
-                            <i class="fa-solid fa-house"></i> <span>Nhà riêng</span>
-                        </button>
-                        <button type="button" class="place-type-btn" data-type="Công ty">
-                            <i class="fa-solid fa-building"></i> <span>Công ty</span>
-                        </button>
-                        <button type="button" class="place-type-btn" data-type="Khác">
-                            <i class="fa-solid fa-location-dot"></i> <span>Khác</span>
-                        </button>
-                    </div>
-                    <input type="hidden" id="address-type-input" name="placeType" value="Nhà riêng">
-                </div>
-
-                <!-- Tên gợi nhớ -->
-                <div class="form-group">
-                    <label class="form-label" for="address-name-input">Tên gợi nhớ</label>
-                    <input id="address-name-input" name="placeName" type="text" placeholder="Nhập tên cho địa chỉ của bạn" value="Nhà riêng" required>
-                </div>
-
-                <!-- Địa chỉ -->
-                <div class="address-select-grid">
-                    <div class="form-group">
-                        <label class="form-label" for="address-province-select">Thành phố / Tỉnh</label>
-                        <select id="address-province-select" name="province" required>
-                            <option value="">Chọn thành phố...</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label" for="address-district-select">Quận / Huyện</label>
-                        <select id="address-district-select" name="district" required disabled>
-                            <option value="">Chọn quận huyện...</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label" for="address-ward-select">Phường / Xã</label>
-                        <select id="address-ward-select" name="ward" required disabled>
-                            <option value="">Chọn phường xã...</option>
-                        </select>
-                    </div>
-                </div>
-
-                <!-- Địa chỉ cụ thể -->
-                <div class="form-group">
-                    <label class="form-label" for="address-street-input">Địa chỉ</label>
-                    <input id="address-street-input" name="street" type="text" placeholder="Nhập tên đường / toà nhà" required>
-                </div>
-
-                <!-- Nút Huỷ và Xác nhận -->
-                <div class="address-modal-actions">
-                    <button type="button" class="btn-address-cancel" data-close-dialog>Huỷ</button>
-                    <button type="submit" class="btn-address-confirm" id="btn-address-submit">Xác nhận</button>
-                </div>
-            </form>
-        </section>
-    </div>
-
-
-
+    <!-- Các section phụ giữ tương thích account.js -->
+    <section id="address-section" hidden></section>
+    <section id="privacy-section" hidden></section>
+</main>
 
 @section Scripts {
     <script src="~/js/account.js" asp-append-version="true"></script>

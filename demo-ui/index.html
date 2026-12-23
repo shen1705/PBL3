@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AZU Car — Demo UI Redesign (HCI Patterns)</title>
+  <title>AZU Car — Nền tảng thuê xe tự lái</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="stylesheet" href="styles.css?v=3">
+  <link rel="stylesheet" href="styles.css?v=4">
   <link rel="stylesheet" href="home-legacy.css">
   <link rel="stylesheet" href="mytrips-legacy.css">
   <link rel="stylesheet" href="find-popup-legacy.css">
@@ -65,18 +65,50 @@
 
   <main class="app-main" id="appRoot"></main>
 
-  <footer class="footer">
-    <div class="container footer-flex">
-      <span>2026 AZU Car — Bản Demo Tĩnh Thiết Kế Lại UI theo HCI Patterns</span>
-      <div class="footer-links">
-        <a href="#/privacy">Chính sách bảo vệ dữ liệu</a>
-        <a href="#/about">Về chúng tôi</a>
-        <a href="#/support">Hỗ trợ 24/7</a>
-        <a href="#/audit">Audit biến thể</a>
+  <footer class="footer" id="support">
+    <div class="container footer-grid">
+      <div class="footer-col">
+        <a href="#/" class="logo footer-logo">
+          <img src="logo_transparent.png" alt="AZU Car Logo" class="brand-logo-img">
+        </a>
+        <p class="footer-desc">Nền tảng chia sẻ và cho thuê ô tô tự lái hàng đầu Việt Nam. Mang lại những chuyến đi tự do và hạnh phúc cho triệu hành trình.</p>
+      </div>
+      <div class="footer-col">
+        <h4>VỀ AZU CAR</h4>
+        <ul>
+          <li><a href="#/about">Về chúng tôi</a></li>
+          <li><a href="#/about">Tính năng</a></li>
+          <li><a href="#/privacy">Chính sách bảo vệ dữ liệu</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>DỊCH VỤ</h4>
+        <ul>
+          <li><a href="#/find">Thuê xe tự lái</a></li>
+          <li><a href="#/become-owner">Đăng ký chủ xe</a></li>
+          <li><a href="#/guide">Hướng dẫn đặt xe</a></li>
+          <li><a href="#/support">Hỗ trợ khách hàng</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>HỖ TRỢ &amp; LIÊN HỆ</h4>
+        <p><strong>Hotline:</strong> 1900 9217 (8:00 - 21:00)</p>
+        <p><strong>Email:</strong> support@azucar.vn</p>
+        <p><strong>Văn phòng:</strong> Phường Hải Châu, TP. Đà Nẵng</p>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div class="container footer-bottom-flex">
+        <p>2026 AZU Car Việt Nam. Bảo lưu mọi quyền lợi.</p>
+        <div class="footer-bottom-links">
+          <a href="#/privacy">Điều khoản dịch vụ</a>
+          <a href="#/privacy">Chính sách hoạt động</a>
+          <a href="#/privacy">Quy chế hoạt động</a>
+        </div>
       </div>
     </div>
   </footer>
 
-  <script src="app.js?v=7"></script>
+  <script src="app.js?v=9"></script>
 </body>
 </html>

@@ -1,33 +1,17 @@
 @{
     ViewData["Title"] = "Tìm kiếm xe tự lái - AZU Car";
     ViewData["HideFooter"] = true;
+    ViewData["IsFindPage"] = true;
 }
 
 @section Styles {
     <link rel="stylesheet" href="~/css/find.css" asp-append-version="true">
 }
 
-    <!-- Sub-header Search & Filter Bar -->
-    <section class="search-filter-bar">
-        <div class="container bar-content">
-            <div class="filter-location-box" id="openLocationModal" role="button" tabindex="0">
-                <i class="fa-solid fa-location-dot"></i>
-                <span class="filter-label">Địa điểm</span>
-                <strong id="filterLocationText">TP. Đà Nẵng</strong>
-            </div>
-
-            <div class="filter-time-box" id="openTimeModal" role="button" tabindex="0">
-                <i class="fa-regular fa-calendar-days"></i>
-                <span class="filter-label">Thời gian thuê</span>
-                <strong id="filterTimeText">21:00, 27/3/2025 – 21:00, 29/3/2025</strong>
-                <span id="pickupTimeText" hidden>21:00, 27/03/2025</span>
-                <span id="returnTimeText" hidden>21:00, 29/03/2025</span>
-            </div>
-
-            <button class="btn-search-action" id="btnSearchAction" type="button"><i class="fa-solid fa-magnifying-glass"></i> <span>Tìm kiếm</span></button>
-            <button class="btn-filter-action" id="openFilterModalBtn" type="button"><i class="fa-solid fa-sliders"></i> <span>Bộ lọc</span></button>
-        </div>
-    </section>
+    <!-- Sub-header Search Bar (100% demo-ui 3-segment dropdown + circular calendar) -->
+    <div style="padding-top:16px;">
+        <partial name="_AirbnbSearchBar" />
+    </div>
 
     <!-- Quick Category Badges Bar -->
     <section class="category-pills-bar">
@@ -71,6 +55,8 @@
                     <button type="button" class="pill-dropdown-item" data-brand="other">Khác (Suzuki, Nissan...)</button>
                 </div>
             </div>
+
+            <button class="pill-btn" id="openFilterModalBtn" type="button"><i class="fa-solid fa-sliders"></i> <span>Bộ lọc nâng cao</span></button>
         </div>
     </section>
 
@@ -1159,16 +1145,13 @@
             <button type="button" class="payment-sim-close" id="closePaymentSimModal" type="button" aria-label="Đóng"><i class="fa-solid fa-xmark"></i></button>
 
             <div class="pay-sim-header">
-                <div class="pay-sim-badge"><i class="fa-solid fa-shield-halved"></i> CỔNG THANH TOÁN ĐẶT CỌC AZU CAR</div>
                 <h3 id="paySimTitle">Đặt cọc giữ xe (25%)</h3>
-                <p>Thanh toán tiền cọc 25% để giữ lịch xe. Phần còn lại (75%) chỉ thanh toán ở cuối chuyến khi trả xe.</p>
             </div>
 
             <div class="pay-sim-body">
                 <div class="pay-sim-amount-card">
-                    <span class="pay-sim-amount-label">SỐ TIỀN CỌC ĐẶT XE (25%)</span>
-                    <strong class="pay-sim-amount-val" id="paySimAmount">0 đ</strong>
                     <div class="pay-sim-car-meta" id="paySimCarMeta">Thuê xe Vinfast VF3 • 2 ngày</div>
+                    <strong class="pay-sim-amount-val" id="paySimAmount">0 đ</strong>
                 </div>
 
                 <!-- Giao diện thanh toán thẻ liên kết -->
@@ -1223,10 +1206,6 @@
                     </div>
                 </div>
 
-                <div class="pay-sim-instruction">
-                    <i class="fa-solid fa-circle-info"></i>
-                    <span>Quét mã QR qua ứng dụng ngân hàng hoặc bấm nút bên dưới để xác nhận hoàn tất chuyển khoản cọc.</span>
-                </div>
             </div>
 
             <div class="pay-sim-footer">

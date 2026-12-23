@@ -1,42 +1,187 @@
 @{
-    ViewData["Title"] = "Quản lý cho thuê - AZU Car";
+    var isOwner = User.IsInRole("Owner");
+    ViewData["Title"] = isOwner ? "Quản lý cho thuê - AZU Car" : "Trở thành chủ xe - AZU Car";
 }
 
 @section Styles {
-    <link rel="stylesheet" href="~/css/mytrips.css" asp-append-version="true">
-    <link rel="stylesheet" href="/css/become-owner.css?v=owner-submenu-1">
+    <link rel="stylesheet" href="~/css/redesign.css" asp-append-version="true">
+    <link rel="stylesheet" href="/css/become-owner.css?v=owner-submenu-2">
+    @if (isOwner)
+    {
+        <style>
+            .workspace { display: flex !important; background: #f3f4f6 !important; min-height: calc(100vh - 140px); }
+            .workspace .main-area { flex: 1; padding: 36px 48px !important; background: #f3f4f6 !important; }
+            .workspace .section-page-heading { width: 100% !important; max-width: 100% !important; margin: 0 0 18px 0 !important; padding: 0 !important; text-align: left !important; }
+            .workspace .section-page-heading h1 { font-size: 28px; font-weight: 800; color: #222222; margin: 0 !important; padding: 0 !important; text-align: left !important; }
+            .workspace .management-card { background: transparent !important; border: none !important; box-shadow: none !important; padding: 0 !important; }
+            .workspace #danh-sach-xe-content .management-top { display: none !important; }
+            .workspace .owner-vehicle-list { display: flex; flex-direction: column; gap: 14px; }
+            .workspace .content-section { max-width: 960px !important; width: 100% !important; margin: 0 auto !important; }
+            .workspace .guide-card,
+            .workspace .simple-doc-card,
+            .workspace #doanh-thu-content .management-card { width: 100% !important; max-width: 100% !important; margin: 0 !important; box-sizing: border-box; }
+            .workspace #doanh-thu-content .management-card { background: #ffffff !important; border: 1px solid #e5e7eb !important; border-radius: 14px !important; padding: 24px 28px !important; }
+            #trip-sidebar-name { display: none !important; }
+            .account-flat-sidebar .owner-submenu { display: flex !important; flex-direction: column !important; gap: 6px !important; padding: 0 !important; margin: 0 !important; }
+            .account-flat-sidebar .side-link { border-radius: 0 !important; padding: 15px 18px !important; margin: 0 !important; font-size: 17px !important; }
+            .account-flat-sidebar .side-link::before { display: none !important; content: none !important; }
+        </style>
+    }
+    @if (!isOwner)
+    {
+        <style>
+            .workspace { display: block !important; background: #f3f4f6; }
+            .workspace .main-area { max-width: 1080px; margin: 0 auto; padding: 36px 20px 64px !important; width: 100%; }
+            .renter-become-hero {
+                display: grid;
+                grid-template-columns: 1.05fr 1fr;
+                gap: 32px;
+                align-items: center;
+                margin-bottom: 24px;
+            }
+            .renter-become-hero h1 { font-size: 32px; font-weight: 800; line-height: 1.25; color: #1c2635; margin-bottom: 12px; }
+            .renter-become-hero h1 span { color: #00a550; }
+            .renter-become-ref {
+                background: #ffffff;
+                border: 1px solid #e5e7eb;
+                border-radius: 16px;
+                padding: 22px 24px;
+                box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+            }
+            .renter-ref-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+            .renter-ref-box { border: 1px solid #e5e7eb; border-radius: 10px; padding: 10px 12px; background: #f8fafc; }
+            .renter-ref-box strong { display: block; font-size: 13px; color: #1e293b; margin-bottom: 2px; }
+            .renter-ref-box span { font-size: 12.5px; font-weight: 700; color: #008641; }
+            .btn-register-navy {
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                height: 44px;
+                padding: 0 24px;
+                border-radius: 999px;
+                background: #0b2d4d;
+                color: #ffffff !important;
+                font-size: 14px;
+                font-weight: 700;
+                text-decoration: none;
+                border: none;
+                transition: background 0.15s ease;
+            }
+            .btn-register-navy:hover { background: #071e35; }
+            .renter-guide-inline {
+                margin-top: 18px;
+                padding-top: 16px;
+                border-top: 1px solid #e5e7eb;
+            }
+            .renter-guide-inline h2.renter-guide-heading {
+                font-size: 15px;
+                font-weight: 800;
+                color: #1c2635;
+                margin-bottom: 10px;
+            }
+            .renter-guide-inline .guide-list {
+                gap: 10px;
+            }
+            .renter-guide-inline .guide-item {
+                padding: 6px 0;
+            }
+            @@media (max-width: 900px) { .renter-become-hero { grid-template-columns: 1fr; } }
+        </style>
+    }
 }
 
     <div class="workspace">
-        <!-- Sidebar -->
-        <div class="account-sidebar-group">
-            <aside class="trips-sidebar" aria-label="Danh mục tài khoản">
-                <div class="trips-profile">
-                    <h2 class="sidebar-greeting">Xin chào bạn!</h2>
-                    <strong id="trip-sidebar-name" style="display:none;"></strong>
-                </div>
-                <nav class="trips-side-nav">
-                    <a class="trips-side-link" href="/account" id="nav-account"><i class="fa-regular fa-user"></i><span>Tài khoản của tôi</span></a>
-                    <a class="trips-side-link active" href="@(User.IsInRole("Owner") ? "/owner" : "/become-owner")" id="nav-become-owner" aria-current="page" aria-expanded="true" aria-controls="owner-submenu"><i class="fa-solid fa-key"></i><span id="nav-become-owner-text" class="nav-become-owner-text">@(User.IsInRole("Owner") ? "Quản lý xe" : "Trở thành chủ xe")</span><i class="fa-solid fa-chevron-down owner-menu-chevron" aria-hidden="true"></i></a>
-                    <div class="owner-submenu" id="owner-submenu">
-                        <a class="side-link owner-only" href="#danh-sach-xe-content"><span>Danh sách xe</span></a>
-                        <a class="side-link owner-only" href="#quan-ly-chuyen-content"><span>Quản lý chuyến</span></a>
-                        <a class="side-link owner-only" href="#lich-xe-content"><span>Lịch xe</span></a>
-                        <a class="side-link owner-only" href="#doanh-thu-content"><span>Doanh thu cho thuê</span></a>
-                        <a class="side-link owner-only" href="#hop-dong-content"><span>Hợp đồng</span></a>
-                        <a class="side-link" href="#cam-nang-content"><span>Cẩm nang cho thuê xe</span></a>
-                    </div>
-                    <a class="trips-side-link" href="/account#trips" id="nav-trips"><i class="fa-regular fa-calendar-days"></i><span>Lịch sử thuê</span></a>
-                    <a class="trips-side-link" href="/account#password" id="nav-password"><i class="fa-solid fa-lock"></i><span>Đổi mật khẩu</span></a>
-                </nav>
-            </aside>
-        </div>
+        @if (isOwner)
+        {
+        <!-- Sidebar (100% demo-ui Owner sidebar) -->
+        <aside class="account-flat-sidebar" aria-label="Quản lý xe">
+            <div style="padding:0 18px 18px;margin-bottom:14px;border-bottom:1px solid #e5e7eb;">
+                <strong style="font-size:22px;color:#222222;">Quản lý xe</strong>
+                <strong id="trip-sidebar-name" style="display:none;"></strong>
+            </div>
+            <nav class="account-flat-nav owner-submenu" id="owner-submenu">
+                <a class="account-flat-link side-link active owner-only" href="#danh-sach-xe-content"><i class="fa-solid fa-car-side"></i><span>Danh sách xe</span></a>
+                <a class="account-flat-link side-link owner-only" href="#quan-ly-chuyen-content"><i class="fa-regular fa-calendar-check"></i><span>Quản lý chuyến</span></a>
+                <a class="account-flat-link side-link owner-only" href="#lich-xe-content"><i class="fa-regular fa-calendar-days"></i><span>Lịch xe</span></a>
+                <a class="account-flat-link side-link owner-only" href="#doanh-thu-content"><i class="fa-solid fa-chart-line"></i><span>Doanh thu</span></a>
+                <a class="account-flat-link side-link owner-only" href="#hop-dong-content"><i class="fa-regular fa-file-lines"></i><span>Hợp đồng</span></a>
+                <a class="account-flat-link side-link" href="#cam-nang-content"><i class="fa-solid fa-book-open"></i><span>Cẩm nang</span></a>
+                <a class="account-flat-link owner-only" href="/carregistermode?start=true"><i class="fa-solid fa-plus"></i><span>Đăng ký xe mới</span></a>
+            </nav>
+        </aside>
+        }
 
         <main class="main-area">
+            @if (!isOwner)
+            {
+                <section class="renter-become-hero">
+                    <div>
+                        <h1>Xe của bạn có thể giúp bạn kiếm được <span id="renterEstMoney">9.500.000đ</span> / tháng trên AZU Car</h1>
+                        <p style="font-size:14.5px;color:#475569;margin-bottom:18px;">Ước tính với mức giá trung bình <strong>950.000đ/ngày</strong> tại TP. Đà Nẵng (<span id="renterEstDaysLabel">10 ngày</span>/tháng).</p>
+                        <div style="margin-bottom:18px;">
+                            <div style="font-size:13px;font-weight:700;color:#1e293b;margin-bottom:6px;">Số ngày cho thuê mỗi tháng: <span id="renterEstDaysBadge">10 ngày</span></div>
+                            <input type="range" id="renterEstDaysSlider" min="1" max="25" value="10" style="width:100%;max-width:360px;accent-color:#00a550;">
+                        </div>
+                        <a href="/carregistermode?start=true" class="btn-register-navy">
+                            <i class="fa-solid fa-plus"></i> Bắt đầu đăng ký xe
+                        </a>
+                    </div>
+                    <div class="renter-become-ref">
+                        <h3 style="font-size:17px;font-weight:800;color:#1c2635;margin-bottom:4px;">Mức giá cho thuê tham khảo theo khu vực</h3>
+                        <p style="font-size:13px;color:#64748b;">Dữ liệu xe đang hoạt động tại TP. Đà Nẵng</p>
+                        <div class="renter-ref-grid">
+                            <div class="renter-ref-box"><strong>Quận Hải Châu</strong><span>950.000đ – 1.200.000đ/ngày</span></div>
+                            <div class="renter-ref-box"><strong>Quận Liên Chiểu</strong><span>850.000đ – 1.100.000đ/ngày</span></div>
+                            <div class="renter-ref-box"><strong>Quận Sơn Trà</strong><span>900.000đ – 1.150.000đ/ngày</span></div>
+                            <div class="renter-ref-box"><strong>Quận Thanh Khê</strong><span>750.000đ – 950.000đ/ngày</span></div>
+                        </div>
+
+                        <div class="renter-guide-inline">
+                            <h2 class="renter-guide-heading">Cẩm nang cho thuê xe</h2>
+                            <div class="guide-list">
+                                <article class="guide-item">
+                                    <div class="guide-icon-box badge-gold">
+                                        <i class="fa-regular fa-file-lines"></i>
+                                    </div>
+                                    <div class="guide-info">
+                                        <a href="javascript:void(0)" class="guide-link-title" id="open-process-modal">
+                                            Quy trình cho thuê xe <span class="guide-chevron">›</span>
+                                        </a>
+                                        <p class="guide-sub-gold">Cẩm nang cho thuê xe an toàn</p>
+                                    </div>
+                                </article>
+                                <div class="guide-divider"></div>
+                                <article class="guide-item">
+                                    <div class="guide-icon-box badge-red">
+                                        <i class="fa-regular fa-bell"></i>
+                                    </div>
+                                    <div class="guide-info">
+                                        <h2 class="guide-news-heading">Cập nhật thông tin mới</h2>
+                                        <a href="javascript:void(0)" class="guide-news-link" id="open-decree-modal">
+                                            <span class="news-bullet">•</span>
+                                            <span class="news-text">Nghị định 336/2025/NĐ-CP (Hiệu lực từ 01/03/2026)</span>
+                                            <span class="guide-chevron">›</span>
+                                        </a>
+                                        <p class="guide-news-desc">Quy định mới khi cho thuê xe tự lái</p>
+                                    </div>
+                                </article>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                <script>
+                    document.getElementById('renterEstDaysSlider')?.addEventListener('input', function (e) {
+                        const d = Number(e.target.value);
+                        document.getElementById('renterEstDaysLabel').textContent = d + ' ngày';
+                        document.getElementById('renterEstDaysBadge').textContent = d + ' ngày';
+                        document.getElementById('renterEstMoney').textContent = (d * 950000).toLocaleString('vi-VN') + 'đ';
+                    });
+                </script>
+            }
             <!-- section car list -->
             <section class="content-section" id="danh-sach-xe-content" aria-labelledby="page-title" hidden>
                 <div class="section-page-heading">
-                    <h1 id="page-title">Quản lý cho thuê</h1>
+                    <h1 id="page-title">Danh sách xe</h1>
                 </div>
 
                 <div class="management-card">
@@ -83,15 +228,13 @@
                 </div>
 
                 <div class="management-card">
-                    <div class="management-top">
-                        <div class="vehicle-tabs" role="tablist" aria-label="Trạng thái chuyến">
-                            <button class="vehicle-tab active owner-trip-tab" type="button" role="tab" aria-selected="true" data-trip-status="all">Tất cả</button>
-                            <button class="vehicle-tab owner-trip-tab" type="button" role="tab" aria-selected="false" data-trip-status="Pending">Chờ duyệt</button>
-                            <button class="vehicle-tab owner-trip-tab" type="button" role="tab" aria-selected="false" data-trip-status="Accepted">Đã duyệt</button>
-                            <button class="vehicle-tab owner-trip-tab" type="button" role="tab" aria-selected="false" data-trip-status="Ongoing">Đang thuê</button>
-                            <button class="vehicle-tab owner-trip-tab" type="button" role="tab" aria-selected="false" data-trip-status="Completed">Hoàn tất</button>
-                            <button class="vehicle-tab owner-trip-tab" type="button" role="tab" aria-selected="false" data-trip-status="Cancelled">Đã hủy</button>
-                        </div>
+                    <div class="tabs-row" role="tablist" aria-label="Trạng thái chuyến" style="margin-bottom:16px;">
+                        <button class="tab-btn active owner-trip-tab" type="button" role="tab" aria-selected="true" data-trip-status="all">Tất cả</button>
+                        <button class="tab-btn owner-trip-tab" type="button" role="tab" aria-selected="false" data-trip-status="Pending">Chờ duyệt</button>
+                        <button class="tab-btn owner-trip-tab" type="button" role="tab" aria-selected="false" data-trip-status="Accepted">Đã duyệt</button>
+                        <button class="tab-btn owner-trip-tab" type="button" role="tab" aria-selected="false" data-trip-status="Ongoing">Đang thuê</button>
+                        <button class="tab-btn owner-trip-tab" type="button" role="tab" aria-selected="false" data-trip-status="Completed">Hoàn tất</button>
+                        <button class="tab-btn owner-trip-tab" type="button" role="tab" aria-selected="false" data-trip-status="Cancelled">Đã từ chối</button>
                     </div>
 
                     <div class="empty-state" id="owner-trips-empty" hidden>
@@ -104,7 +247,7 @@
                         <p id="ownerTripsEmptyDesc">Danh sách các yêu cầu đặt xe và chuyến đi của khách thuê sẽ hiển thị tại đây.</p>
                     </div>
 
-                    <div class="owner-trips-list" id="owner-trips-list" style="padding: 16px; display: flex; flex-direction: column; gap: 16px;"></div>
+                    <div class="owner-trips-list owner-car-list" id="owner-trips-list" style="padding: 0; display: flex; flex-direction: column; gap: 14px;"></div>
                 </div>
             </section>
 
@@ -205,6 +348,8 @@
                 </div>
             </section>
 
+            @if (isOwner)
+            {
             <!-- vehicle rental guide -->
             <section class="content-section" id="cam-nang-content" aria-labelledby="guide-title">
                 <div class="section-page-heading">
@@ -265,6 +410,7 @@
                     </div>
                 </div>
             </section>
+            }
 
             <!--contract -->
             <section class="content-section" id="hop-dong-content" aria-labelledby="hop-dong-title" hidden>

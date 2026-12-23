@@ -4,6 +4,9 @@
 
 <main class="main-wrapper">
     <div class="container">
+        <!-- Search Bar (100% demo-ui 3-segment dropdown + circular 2-month calendar) -->
+        <partial name="_AirbnbSearchBar" />
+
         <!-- Hero Banner Box -->
         <section class="hero-card">
             <div class="hero-left">
@@ -53,30 +56,6 @@
                     </div>
                 </div>
             </div>
-        </section>
-
-        <!-- Search Bar -->
-        <section class="search-bar-card">
-            <div class="search-col" id="openLocationModal" style="cursor: pointer;">
-                <div class="col-label"><i class="fa-solid fa-location-dot"></i> ĐỊA ĐIỂM</div>
-                <div class="col-value-row">
-                    <span class="val-text" id="selectedLocationText">TP. Đà Nẵng</span>
-                    <button class="btn-change" type="button">Thay đổi</button>
-                </div>
-            </div>
-
-            <div class="search-col" id="openTimeModal" style="cursor: pointer;">
-                <div class="col-label"><i class="fa-regular fa-calendar-days"></i> THỜI GIAN THUÊ</div>
-                <div class="rental-time-values">
-                    <span><strong>Nhận:</strong> <span class="val-text" id="pickupTimeText">09:00, 15/10/2026</span></span>
-                    <span class="rental-time-separator">–</span>
-                    <span><strong>Trả:</strong> <span class="val-text" id="returnTimeText">18:00, 18/10/2026</span></span>
-                </div>
-            </div>
-
-            <a href="/find" class="btn-search-main" style="text-decoration: none; display: inline-flex; align-items: center; justify-content: center;">
-                <i class="fa-solid fa-magnifying-glass"></i> Tìm xe
-            </a>
         </section>
 
         <!-- Tại sao chọn AZU Car ? -->

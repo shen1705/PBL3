@@ -35,6 +35,7 @@ const favoritesSection = document.getElementById('favorites-section');
 const favoritesGrid = document.getElementById('favorites-grid');
 const favoritesEmpty = document.getElementById('favorites-empty');
 const navAccount = document.getElementById('nav-account');
+const navLicense = document.getElementById('nav-license');
 const navCards = document.getElementById('nav-cards');
 const navFavorites = document.getElementById('nav-favorites');
 const navTrips = document.getElementById('nav-trips');
@@ -42,6 +43,10 @@ const navOrders = document.getElementById('nav-orders');
 const navAddress = document.getElementById('nav-address');
 const navPrivacy = document.getElementById('nav-privacy');
 const navPassword = document.getElementById('nav-password');
+const profilePanel = document.getElementById('profile-panel');
+const licensePanel = document.getElementById('license-panel');
+const accountSectionTitle = document.getElementById('account-title');
+const accountSidebarTitle = document.getElementById('account-sidebar-title');
 
 // Dialogs & Forms
 const addAddressDialog = document.getElementById('add-address-dialog');
@@ -81,7 +86,8 @@ let currentTripDetailTab = 'overview';
 // switch views
 function showView(viewName, renderList = true) {
     const isCards = viewName === 'cards';
-    const isAccount = viewName === 'account' || isCards;
+    const isLicense = viewName === 'license';
+    const isAccount = viewName === 'account' || isCards || isLicense;
     const isAddress = viewName === 'address';
     const isPrivacy = viewName === 'privacy';
     const isPassword = viewName === 'password';
@@ -95,6 +101,25 @@ function showView(viewName, renderList = true) {
     if (favoritesSection) favoritesSection.hidden = !isFavorites;
     if (tripsSection) tripsSection.hidden = !isTrips;
 
+    if (isAccount) {
+        const cardPanelEl = document.getElementById('payment-card-panel');
+        if (profilePanel) profilePanel.hidden = viewName !== 'account';
+        if (licensePanel) licensePanel.hidden = viewName !== 'license';
+        if (cardPanelEl) cardPanelEl.hidden = viewName !== 'cards';
+        if (accountSectionTitle) {
+            accountSectionTitle.textContent = viewName === 'license'
+                ? 'Giấy phép lái xe'
+                : viewName === 'cards'
+                    ? 'Thẻ thanh toán'
+                    : 'Thông tin cá nhân';
+        }
+    }
+
+    const isTripsMode = isTrips || isFavorites;
+    [navAccount, navLicense, navCards, navPassword].forEach(el => { if (el) el.hidden = isTripsMode; });
+    [navTrips, navFavorites].forEach(el => { if (el) el.hidden = !isTripsMode; });
+    if (accountSidebarTitle) accountSidebarTitle.textContent = isTripsMode ? 'Lịch sử thuê' : 'Cài đặt tài khoản';
+
     document.querySelectorAll('.trips-side-nav .trips-side-link').forEach(link => {
         link.classList.remove('active');
         link.removeAttribute('aria-current');
@@ -104,6 +129,9 @@ function showView(viewName, renderList = true) {
         if (isCards && navCards) {
             navCards.classList.add('active');
             navCards.setAttribute('aria-current', 'page');
+        } else if (isLicense && navLicense) {
+            navLicense.classList.add('active');
+            navLicense.setAttribute('aria-current', 'page');
         } else if (navAccount) {
             navAccount.classList.add('active');
             navAccount.setAttribute('aria-current', 'page');
@@ -164,11 +192,10 @@ function handleHashNavigation() {
         showView('privacy');
     } else if (hash === '#password') {
         showView('password');
+    } else if (hash === '#license') {
+        showView('license');
     } else if (hash === '#cards') {
         showView('cards');
-        setTimeout(() => {
-            document.getElementById('payment-card-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }, 80);
     } else {
         showView('account');
     }
@@ -185,13 +212,18 @@ navAccount?.addEventListener('click', (e) => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
 });
 
+navLicense?.addEventListener('click', (e) => {
+    e.preventDefault();
+    history.pushState(null, '', '#license');
+    showView('license');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+
 navCards?.addEventListener('click', (e) => {
     e.preventDefault();
     history.pushState(null, '', '#cards');
     showView('cards');
-    setTimeout(() => {
-        document.getElementById('payment-card-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 80);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
 });
 
 navFavorites?.addEventListener('click', (e) => {
@@ -505,38 +537,69 @@ function renderAccountData() {
 }
 
 // Profile Form & Dialog
-const profileDialog = document.getElementById('profile-dialog');
-const profileForm = document.getElementById('profile-form');
-const editProfileBtn = document.getElementById('edit-profile-button');
+// Inline Airbnb-style field editing (replaces popup modal)
+document.querySelectorAll('[data-inline-edit]').forEach(btn => {
+    btn.addEventListener('click', () => {
+        const field = btn.dataset.inlineEdit;
+        const row = document.querySelector(`[data-field-row="${field}"]`);
+        const box = row?.querySelector('.inline-edit-box');
+        const input = row?.querySelector(`[data-inline-input="${field}"]`);
+        if (!row || !box || !input) return;
 
-editProfileBtn?.addEventListener('click', () => {
-    const currentName = sessionStorage.getItem(accountKeys.name) || '';
-    if (profileForm) {
-        profileForm.elements.name.value = currentName === 'Người dùng' ? '' : currentName;
-        profileForm.elements.phone.value = sessionStorage.getItem(accountKeys.phone) || '';
-        profileForm.elements.email.value = sessionStorage.getItem(accountKeys.email) || '';
-        profileForm.elements.birthday.value = sessionStorage.getItem(accountKeys.birthday) || '';
-        profileForm.elements.gender.value = sessionStorage.getItem(accountKeys.gender) || '';
-    }
-    if (profileDialog) profileDialog.hidden = false;
-    profileForm?.elements.name.focus();
+        document.querySelectorAll('.inline-edit-box').forEach(b => { b.hidden = true; });
+        document.querySelectorAll('[data-inline-edit]').forEach(b => { b.hidden = false; });
+
+        const keyMap = {
+            name: accountKeys.name,
+            email: accountKeys.email,
+            phone: accountKeys.phone,
+            birthday: accountKeys.birthday,
+            gender: accountKeys.gender
+        };
+        const currentVal = sessionStorage.getItem(keyMap[field]) || '';
+        input.value = currentVal === 'Người dùng' ? '' : currentVal;
+        box.hidden = false;
+        btn.hidden = true;
+        input.focus();
+    });
 });
 
-profileForm?.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const values = new FormData(profileForm);
-    const newName = String(values.get('name') || '').trim();
-    if (!newName) return;
+document.querySelectorAll('[data-inline-cancel]').forEach(btn => {
+    btn.addEventListener('click', () => {
+        const field = btn.dataset.inlineCancel;
+        const row = document.querySelector(`[data-field-row="${field}"]`);
+        const box = row?.querySelector('.inline-edit-box');
+        const editBtn = row?.querySelector(`[data-inline-edit="${field}"]`);
+        if (box) box.hidden = true;
+        if (editBtn) editBtn.hidden = false;
+    });
+});
 
-    sessionStorage.setItem(accountKeys.name, newName);
-    sessionStorage.setItem(accountKeys.phone, String(values.get('phone') || '').trim());
-    sessionStorage.setItem(accountKeys.email, String(values.get('email') || '').trim());
-    sessionStorage.setItem(accountKeys.birthday, String(values.get('birthday') || ''));
-    sessionStorage.setItem(accountKeys.gender, String(values.get('gender') || ''));
+document.querySelectorAll('[data-inline-save]').forEach(btn => {
+    btn.addEventListener('click', () => {
+        const field = btn.dataset.inlineSave;
+        const row = document.querySelector(`[data-field-row="${field}"]`);
+        const input = row?.querySelector(`[data-inline-input="${field}"]`);
+        const box = row?.querySelector('.inline-edit-box');
+        const editBtn = row?.querySelector(`[data-inline-edit="${field}"]`);
+        if (!input) return;
 
-    if (profileDialog) profileDialog.hidden = true;
-    renderAccountData();
-    window.AzuStore?.syncHeaderAuth?.();
+        const val = String(input.value || '').trim();
+        if (field === 'name' && !val) return;
+
+        const keyMap = {
+            name: accountKeys.name,
+            email: accountKeys.email,
+            phone: accountKeys.phone,
+            birthday: accountKeys.birthday,
+            gender: accountKeys.gender
+        };
+        sessionStorage.setItem(keyMap[field], val);
+        if (box) box.hidden = true;
+        if (editBtn) editBtn.hidden = false;
+        renderAccountData();
+        window.AzuStore?.syncHeaderAuth?.();
+    });
 });
 
 // GPLX License Form
@@ -582,6 +645,12 @@ function renderLicenseData() {
         if (licenseForm.elements.number) licenseForm.elements.number.value = licenseNum;
         if (licenseForm.elements.holder) licenseForm.elements.holder.value = licenseHolder;
         if (licenseForm.elements.birthday) licenseForm.elements.birthday.value = licenseBirthday;
+        const numDisp = document.getElementById('license-number-display');
+        const holderDisp = document.getElementById('license-holder-display');
+        const bdayDisp = document.getElementById('license-birthday-display');
+        if (numDisp) numDisp.textContent = licenseNum || 'Chưa cập nhật';
+        if (holderDisp) holderDisp.textContent = licenseHolder || 'Chưa cập nhật';
+        if (bdayDisp) bdayDisp.textContent = formatDate(licenseBirthday) || 'Chưa cập nhật';
     }
 
     if (licenseImagePreview) {
@@ -637,7 +706,14 @@ if (licenseForm) {
 }
 
 function setLicenseEditing(isEditing) {
-    licenseInputs.forEach(input => { input.disabled = !isEditing; });
+    licenseInputs.forEach(input => {
+        input.disabled = !isEditing;
+        input.hidden = !isEditing;
+    });
+    ['license-number-display', 'license-holder-display', 'license-birthday-display'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.hidden = isEditing;
+    });
     if (licenseImageInput) {
         licenseImageInput.disabled = !isEditing;
         licenseImageInput.required = isEditing && !sessionStorage.getItem(accountKeys.hasDriverLicense);
@@ -645,9 +721,7 @@ function setLicenseEditing(isEditing) {
     licenseUpload?.classList.toggle('is-disabled', !isEditing);
     if (licenseSaveButton) licenseSaveButton.hidden = !isEditing;
     if (licenseEditButton) {
-        licenseEditButton.innerHTML = isEditing
-            ? 'Hủy chỉnh sửa <i class="fa-solid fa-xmark"></i>'
-            : 'Chỉnh sửa <i class="fa-solid fa-pen"></i>';
+        licenseEditButton.textContent = isEditing ? 'Hủy' : 'Chỉnh sửa';
         licenseEditButton.setAttribute('aria-pressed', String(isEditing));
     }
 }
@@ -1407,13 +1481,14 @@ tripDetailView?.addEventListener('change', event => {
     if (acceptButton) acceptButton.disabled = !event.target.checked;
 });
 
+let activeRenterStatusFilter = 'all';
+
 async function renderTrips() {
     if (!tripsList || !tripsEmpty) return;
 
     const tripsHeading = document.getElementById('trips-title')?.closest('.section-page-heading');
     if (tripsHeading) tripsHeading.hidden = false;
     if (tripDetailView) tripDetailView.hidden = true;
-    document.querySelector('.trips-tabs')?.removeAttribute('hidden');
 
     tripsList.replaceChildren();
     const loadingEl = document.createElement('div');
@@ -1425,80 +1500,53 @@ async function renderTrips() {
     tripsList.hidden = false;
     tripsEmpty.hidden = true;
 
-    let apiTrips = [];
+    let allTrips = [];
     try {
-        const resp = await fetch(`/api/bookings/my-trips?status=${activeTripType}`);
-        if (resp.ok) {
-            const resData = await resp.json();
-            if (resData && resData.isSuccess && Array.isArray(resData.data)) {
-                apiTrips = resData.data;
-            }
-        }
+        const [r1, r2] = await Promise.all([
+            fetch('/api/bookings/my-trips?status=current'),
+            fetch('/api/bookings/my-trips?status=past')
+        ]);
+        const d1 = r1.ok ? await r1.json() : null;
+        const d2 = r2.ok ? await r2.json() : null;
+        const map = new Map();
+        [...(d1?.data || []), ...(d2?.data || [])].forEach(t => {
+            if (t && t.bookingId) map.set(t.bookingId, t);
+        });
+        allTrips = Array.from(map.values()).sort((a, b) => (b.bookingId || 0) - (a.bookingId || 0));
     } catch (e) {
-        console.warn('Không thể tải danh sách chuyến từ API, dùng dữ liệu local:', e);
+        console.warn('Không thể tải danh sách chuyến từ API:', e);
     }
 
+    const matchStatus = (t, key) => {
+        if (key === 'all') return true;
+        if (key === 'Rejected') return t.status === 'Rejected' || t.status === 'Cancelled' || t.status === 'Expired';
+        return t.status === key;
+    };
+
+    const labels = {
+        all: 'Tất cả',
+        Pending: 'Chờ duyệt',
+        Accepted: 'Đã duyệt',
+        Ongoing: 'Đang thuê',
+        Completed: 'Hoàn tất',
+        Rejected: 'Đã từ chối'
+    };
+
+    document.querySelectorAll('[data-renter-status-filter]').forEach(btn => {
+        const k = btn.dataset.renterStatusFilter;
+        const cnt = allTrips.filter(t => matchStatus(t, k)).length;
+        btn.textContent = `${labels[k] || k} (${cnt})`;
+        btn.classList.toggle('active', activeRenterStatusFilter === k);
+    });
+
+    const apiTrips = allTrips.filter(t => matchStatus(t, activeRenterStatusFilter));
     tripsList.replaceChildren();
 
     if (apiTrips.length === 0) {
-        const localTrips = window.AzuStore?.getTrips ? window.AzuStore.getTrips() : [];
-        const visibleTrips = localTrips.filter(trip => tripIsCurrent(trip) === (activeTripType === 'current'));
-
-        if (!visibleTrips.length) {
-            tripsList.hidden = true;
-            tripsEmpty.hidden = false;
-            if (emptyTripsTitle) {
-                emptyTripsTitle.textContent = activeTripType === 'current'
-                    ? 'Bạn chưa có chuyến đi nào'
-                    : 'Chưa có chuyến đi trong lịch sử';
-            }
-            if (emptyTripsDescription) {
-                emptyTripsDescription.textContent = activeTripType === 'current'
-                    ? 'Hãy lên kế hoạch cho chuyến hành trình sắp tới và trải nghiệm dịch vụ xe tự lái cao cấp từ AZU Car ngay hôm nay.'
-                    : 'Các chuyến đi đã hoàn tất sẽ được lưu lại tại đây.';
-            }
-            return;
-        }
-
-        tripsList.hidden = false;
-        tripsEmpty.hidden = true;
-
-        visibleTrips.forEach(trip => {
-            const card = document.createElement('article');
-            card.className = 'trip-card';
-            card.style.position = 'relative';
-
-            const image = document.createElement('img');
-            image.src = trip.image || 'https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&q=80&w=600';
-            image.alt = trip.name || 'Xe đã đặt';
-
-            const info = document.createElement('div');
-            const title = document.createElement('h2');
-            const bId = trip.bookingId || trip.id;
-            if (bId) {
-                const titleLink = document.createElement('a');
-                titleLink.href = `/booking/${bId}`;
-                titleLink.textContent = trip.name;
-                titleLink.title = 'Xem chi tiết đơn thuê xe';
-                titleLink.style.cssText = 'color: #1c2635; text-decoration: none; transition: color 0.2s ease; cursor: pointer;';
-                titleLink.addEventListener('mouseenter', () => { titleLink.style.color = '#2563eb'; });
-                titleLink.addEventListener('mouseleave', () => { titleLink.style.color = '#1c2635'; });
-                title.appendChild(titleLink);
-            } else {
-                title.textContent = trip.name;
-            }
-            const meta = document.createElement('p');
-            meta.textContent = `${trip.location || 'TP. Đà Nẵng'} • ${trip.pickup || ''} - ${trip.return || ''}`;
-            const status = document.createElement('span');
-            status.className = 'trip-status';
-            status.textContent = trip.status === 'confirmed' ? 'Đã duyệt' : 'Chờ duyệt';
-            const price = document.createElement('strong');
-            price.textContent = trip.total || (trip.price ? `${trip.price}/ngày` : '');
-            info.append(title, meta, status, price);
-
-            card.append(image, info);
-            tripsList.append(card);
-        });
+        tripsList.hidden = true;
+        tripsEmpty.hidden = false;
+        if (emptyTripsTitle) emptyTripsTitle.textContent = 'Không có chuyến đi nào ở trạng thái này';
+        if (emptyTripsDescription) emptyTripsDescription.textContent = 'Chọn bộ lọc khác hoặc đặt xe mới trên AZU Car.';
         return;
     }
 
@@ -1506,134 +1554,87 @@ async function renderTrips() {
     tripsEmpty.hidden = true;
 
     apiTrips.forEach(trip => {
-        const card = document.createElement('article');
-        card.className = 'trip-card';
-        card.style.position = 'relative';
+        const card = document.createElement('div');
+        card.className = 'owner-car-card';
+        card.addEventListener('click', () => {
+            window.location.href = `/booking/${trip.bookingId}`;
+        });
+
+        const leftWrap = document.createElement('div');
+        leftWrap.style.cssText = 'display:flex;gap:18px;align-items:center;';
 
         const image = document.createElement('img');
         image.src = trip.coverImageUrl || 'https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&q=80&w=600';
-        image.alt = trip.vehicleName;
+        image.alt = trip.vehicleName || 'Xe tự lái';
+        image.style.cssText = 'width:130px;height:88px;object-fit:cover;border-radius:8px;border:1px solid #ebebeb;flex-shrink:0;';
 
         const info = document.createElement('div');
-        const title = document.createElement('h2');
-        const titleLink = document.createElement('a');
-        titleLink.href = `/account?bookingId=${trip.bookingId}#trips`;
-        titleLink.textContent = trip.vehicleName;
-        titleLink.title = 'Xem chi tiết đơn thuê xe';
-        titleLink.style.cssText = 'color: #1c2635; text-decoration: none; transition: color 0.2s ease; cursor: pointer;';
-        titleLink.addEventListener('mouseenter', () => { titleLink.style.color = '#2563eb'; });
-        titleLink.addEventListener('mouseleave', () => { titleLink.style.color = '#1c2635'; });
-        titleLink.addEventListener('click', (e) => {
-            e.preventDefault();
-            openTripDetails(trip.bookingId);
-        });
+        info.style.cssText = 'display:flex;flex-direction:column;gap:4px;';
 
-        title.appendChild(titleLink);
+        const title = document.createElement('div');
+        title.className = 'flat-field-label';
+        title.style.cssText = 'font-size:16px;margin-bottom:2px;';
+        title.textContent = `#${trip.bookingId} - ${trip.vehicleName || 'Xe tự lái'} `;
         if (trip.licensePlate) {
-            const plateSmall = document.createElement('small');
-            plateSmall.style.cssText = 'font-size: 13px; color: #64748b; font-weight: normal; margin-left: 6px;';
-            plateSmall.textContent = `(${trip.licensePlate})`;
-            title.appendChild(plateSmall);
+            const plateSpan = document.createElement('span');
+            plateSpan.className = 'plate-badge';
+            plateSpan.textContent = trip.licensePlate;
+            title.appendChild(plateSpan);
         }
+
+        const ownerLine = document.createElement('div');
+        ownerLine.className = 'flat-field-value';
+        ownerLine.style.fontSize = '13.5px';
+        ownerLine.innerHTML = `Chủ xe: <strong>${trip.ownerName || 'Chủ xe AZU Car'}</strong>`;
 
         const startStr = new Date(trip.startDate).toLocaleDateString('vi-VN');
         const endStr = new Date(trip.endDate).toLocaleDateString('vi-VN');
-        const meta = document.createElement('p');
-        meta.innerHTML = `<i class="fa-solid fa-location-dot"></i> ${trip.city || 'TP. Đà Nẵng'} &bull; <i class="fa-regular fa-calendar-days"></i> ${startStr} - ${endStr} (${trip.rentalDays} ngày)`;
+        const timeLine = document.createElement('div');
+        timeLine.className = 'flat-field-value';
+        timeLine.style.fontSize = '13.5px';
+        timeLine.textContent = `Thời gian: ${startStr} – ${endStr}`;
+
+        info.append(title, ownerLine, timeLine);
+        leftWrap.append(image, info);
+
+        const rightWrap = document.createElement('div');
+        rightWrap.style.cssText = 'display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex-shrink:0;';
 
         const badge = getStatusBadgeInfo(trip.status);
         const statusSpan = document.createElement('span');
-        statusSpan.className = 'trip-status';
+        statusSpan.style.cssText = `font-size:12px;font-weight:700;background:${badge.bg};color:${badge.color};padding:4px 10px;border-radius:999px;`;
         statusSpan.textContent = badge.text;
-        statusSpan.style.backgroundColor = badge.bg;
-        statusSpan.style.color = badge.color;
 
-        const price = document.createElement('strong');
-        price.textContent = `Tổng: ${Number(trip.priceLockedTotal || 0).toLocaleString('vi-VN')} đ`;
-
-        const depositSmall = document.createElement('div');
-        depositSmall.style.fontSize = '13px';
-        depositSmall.style.color = '#1d4ed8';
-        depositSmall.style.marginTop = '4px';
-        depositSmall.textContent = `Đã thanh toán 100% online: ${Number(trip.depositAmount || 0).toLocaleString('vi-VN')} đ`;
-
-        info.append(title, meta, statusSpan, price, depositSmall);
+        const price = document.createElement('div');
+        price.style.cssText = 'font-size:16px;font-weight:800;color:#222222;';
+        price.textContent = `${Number(trip.priceLockedTotal || 0).toLocaleString('vi-VN')}đ`;
 
         const actionsDiv = document.createElement('div');
-        actionsDiv.style.cssText = 'margin-top: 12px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;';
+        actionsDiv.style.cssText = 'display:flex;gap:10px;align-items:center;';
 
-        // 2. Trả xe (Flaw 1: Modal nghiệm thu kèm Odometer, nhiên liệu, phụ phí)
         if (trip.status === 'Ongoing') {
             const returnBtn = document.createElement('button');
             returnBtn.type = 'button';
-            returnBtn.style.cssText = 'background: #2563eb; color: #fff; border: none; padding: 7px 14px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;';
-            returnBtn.innerHTML = '<i class="fa-solid fa-flag-checkered"></i> Xác nhận trả xe';
-            returnBtn.addEventListener('click', () => {
+            returnBtn.className = 'soft-btn-primary';
+            returnBtn.style.cssText = 'height:32px;padding:0 14px;font-size:12.5px;';
+            returnBtn.textContent = 'Trả xe';
+            returnBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
                 if (window.AzuTripModal?.openHandoverModal) {
-                    window.AzuTripModal.openHandoverModal({
-                        type: 'Return',
-                        trip,
-                        isOwner: false,
-                        onSuccess: () => renderTrips()
-                    });
-                } else {
-                    alert('Đang tải mô-đun nghiệm thu trả xe, vui lòng thử lại.');
+                    window.AzuTripModal.openHandoverModal({ type: 'Return', trip, isOwner: false, onSuccess: () => renderTrips() });
                 }
             });
             actionsDiv.appendChild(returnBtn);
         }
 
-        // 2b. Khiếu nại sự cố
-        if (trip.status === 'Ongoing' || trip.status === 'InTrip' || trip.status === 'Returned') {
-            if (trip.hasDispute) {
-                const disputeBadge = document.createElement('span');
-                disputeBadge.style.cssText = 'font-size: 13px; color: #dc2626; font-weight: 600; display: inline-flex; align-items: center; gap: 5px;';
-                disputeBadge.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Đang khiếu nại (Chờ xử lý)';
-                actionsDiv.appendChild(disputeBadge);
-            } else {
-                const disputeBtn = document.createElement('button');
-                disputeBtn.type = 'button';
-                disputeBtn.style.cssText = 'background: #fff; color: #dc2626; border: 1px solid #fca5a5; padding: 6px 14px; border-radius: 6px; font-size: 12.5px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;';
-                disputeBtn.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Khiếu nại sự cố';
-                disputeBtn.addEventListener('click', async () => {
-                    const desc = prompt('Nhập chi tiết sự cố phát sinh (tối thiểu 10 ký tự):');
-                    if (!desc) return;
-                    if (desc.trim().length < 10) {
-                        alert('Mô tả khiếu nại phải có ít nhất 10 ký tự.');
-                        return;
-                    }
-                    disputeBtn.disabled = true;
-                    try {
-                        const r = await fetch(`/api/bookings/${trip.bookingId}/dispute`, {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ description: desc.trim() })
-                        });
-                        const d = await r.json();
-                        if (r.ok && d.isSuccess) {
-                            alert(d.message || 'Khiếu nại đã được gửi thành công.');
-                            renderTrips();
-                        } else {
-                            alert('Lỗi: ' + (d?.message || 'Không thể gửi khiếu nại'));
-                        }
-                    } catch (e) {
-                        alert('Lỗi kết nối máy chủ.');
-                    } finally {
-                        disputeBtn.disabled = false;
-                    }
-                });
-                actionsDiv.appendChild(disputeBtn);
-            }
-        }
-
-        // 3. Đánh giá
         if (trip.status === 'Completed') {
             if (!trip.hasReviewed) {
                 const reviewBtn = document.createElement('button');
                 reviewBtn.type = 'button';
-                reviewBtn.style.cssText = 'background: #f59e0b; color: #fff; border: none; padding: 7px 14px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;';
-                reviewBtn.innerHTML = '<i class="fa-solid fa-star"></i> Đánh giá chuyến đi';
-                reviewBtn.addEventListener('click', async () => {
+                reviewBtn.style.cssText = 'height:32px;padding:0 14px;font-size:12.5px;font-weight:700;background:#fffbeb;border:1px solid #f59e0b;border-radius:8px;color:#b45309;cursor:pointer;';
+                reviewBtn.textContent = 'Đánh giá';
+                reviewBtn.addEventListener('click', async (e) => {
+                    e.stopPropagation();
                     const starsStr = prompt('Đánh giá chất lượng dịch vụ (từ 1 đến 5 sao):', '5');
                     if (starsStr === null) return;
                     const rating = parseInt(starsStr, 10);
@@ -1641,7 +1642,7 @@ async function renderTrips() {
                         alert('Số sao không hợp lệ (vui lòng chọn từ 1 đến 5 sao).');
                         return;
                     }
-                    const comment = prompt('Nhận xét của bạn về chủ xe và xe:', 'Xe đi rất êm, sạch sẽ, chủ xe nhiệt tình và đúng giờ!');
+                    const comment = prompt('Nhận xét của bạn về chủ xe và xe:', 'Xe đi rất êm, sạch sẽ, chủ xe nhiệt tình!');
                     if (comment === null) return;
                     reviewBtn.disabled = true;
                     try {
@@ -1651,77 +1652,78 @@ async function renderTrips() {
                             body: JSON.stringify({ rating, comment: comment || 'Chuyến đi tuyệt vời!' })
                         });
                         const d = await r.json();
-                        if (r.ok && d.isSuccess) {
-                            alert(d?.message || 'Cảm ơn bạn đã gửi đánh giá cho chuyến đi!');
-                            renderTrips();
-                        } else {
-                            alert('Lỗi: ' + (d?.message || 'Không thể gửi đánh giá'));
-                        }
-                    } catch (e) {
-                        alert('Lỗi kết nối máy chủ.');
-                    } finally {
-                        reviewBtn.disabled = false;
-                    }
+                        if (r.ok && d.isSuccess) { renderTrips(); }
+                        else { alert('Lỗi: ' + (d?.message || 'Không thể gửi đánh giá')); }
+                    } catch { alert('Lỗi kết nối máy chủ.'); }
+                    finally { reviewBtn.disabled = false; }
                 });
                 actionsDiv.appendChild(reviewBtn);
             } else {
                 const reviewedBadge = document.createElement('span');
-                reviewedBadge.style.cssText = 'font-size: 13px; color: #16a34a; font-weight: 600; display: inline-flex; align-items: center; gap: 5px;';
-                reviewedBadge.innerHTML = '<i class="fa-solid fa-circle-check"></i> Đã gửi đánh giá';
+                reviewedBadge.style.cssText = 'font-size:13px;font-weight:600;color:#008641;';
+                reviewedBadge.innerHTML = '<i class="fa-solid fa-check" style="margin-right:4px;"></i>Đã gửi đánh giá';
                 actionsDiv.appendChild(reviewedBadge);
             }
         }
 
-        // 4. Hủy chuyến (Flaw 4: Modal cảnh báo hệ quả tài chính phạt 8% / mất cọc 25%)
+        if (trip.status === 'Ongoing' || trip.status === 'InTrip' || trip.status === 'Returned' || trip.status === 'Completed') {
+            if (trip.hasDispute) {
+                const disputeBadge = document.createElement('span');
+                disputeBadge.style.cssText = 'font-size:12.5px;color:#dc2626;font-weight:600;';
+                disputeBadge.textContent = 'Đang khiếu nại';
+                actionsDiv.appendChild(disputeBadge);
+            } else {
+                const disputeBtn = document.createElement('button');
+                disputeBtn.type = 'button';
+                disputeBtn.className = 'flat-field-action';
+                disputeBtn.style.cssText = 'font-size:13px;color:#dc2626;';
+                disputeBtn.textContent = 'Khiếu nại';
+                disputeBtn.addEventListener('click', async (e) => {
+                    e.stopPropagation();
+                    const desc = prompt('Nhập chi tiết sự cố phát sinh (tối thiểu 10 ký tự):');
+                    if (!desc || desc.trim().length < 10) return;
+                    disputeBtn.disabled = true;
+                    try {
+                        const r = await fetch(`/api/bookings/${trip.bookingId}/dispute`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ description: desc.trim() })
+                        });
+                        const d = await r.json();
+                        if (r.ok && d.isSuccess) { renderTrips(); }
+                        else { alert('Lỗi: ' + (d?.message || 'Không thể gửi khiếu nại')); }
+                    } catch { alert('Lỗi kết nối máy chủ.'); }
+                    finally { disputeBtn.disabled = false; }
+                });
+                actionsDiv.appendChild(disputeBtn);
+            }
+        }
+
         if (trip.status === 'Pending' || trip.status === 'Accepted') {
             const cancelBtn = document.createElement('button');
             cancelBtn.type = 'button';
-            cancelBtn.style.cssText = 'background: #fff; color: #dc2626; border: 1px solid #fca5a5; padding: 6px 14px; border-radius: 6px; font-size: 12.5px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;';
-            cancelBtn.innerHTML = '<i class="fa-solid fa-xmark"></i> Hủy chuyến này';
-            cancelBtn.addEventListener('click', () => {
+            cancelBtn.style.cssText = 'height:32px;padding:0 14px;font-size:12.5px;font-weight:600;background:#ffffff;border:1px solid #fecaca;border-radius:8px;color:#dc2626;cursor:pointer;';
+            cancelBtn.textContent = 'Hủy đơn';
+            cancelBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
                 if (window.AzuTripModal?.openCancelBookingModal) {
-                    window.AzuTripModal.openCancelBookingModal({
-                        trip,
-                        isOwner: false,
-                        onSuccess: () => renderTrips()
-                    });
-                } else {
-                    alert('Đang tải mô-đun hủy chuyến, vui lòng thử lại.');
+                    window.AzuTripModal.openCancelBookingModal({ trip, isOwner: false, onSuccess: () => renderTrips() });
                 }
             });
             actionsDiv.appendChild(cancelBtn);
         }
 
-        const detailLink = document.createElement('a');
-        detailLink.href = `/account?bookingId=${trip.bookingId}#trips`;
-        detailLink.className = 'trip-detail-open';
-        detailLink.style.cssText = 'color: #8f6b24; text-decoration: underline; text-underline-offset: 3px; font-size: 13px; font-weight: 600; margin-left: auto; cursor: pointer; background: transparent; border: 0;';
-        detailLink.textContent = 'Xem chi tiết';
-        detailLink.addEventListener('mouseenter', () => { detailLink.style.color = '#6f5018'; });
-        detailLink.addEventListener('mouseleave', () => { detailLink.style.color = '#8f6b24'; });
-        detailLink.addEventListener('click', (e) => {
-            e.preventDefault();
-            openTripDetails(trip.bookingId);
-        });
-        actionsDiv.appendChild(detailLink);
+        rightWrap.append(statusSpan, price);
+        if (actionsDiv.children.length > 0) rightWrap.append(actionsDiv);
 
-        if (actionsDiv.children.length > 0) {
-            info.appendChild(actionsDiv);
-        }
-
-        card.append(image, info);
+        card.append(leftWrap, rightWrap);
         tripsList.append(card);
     });
 }
 
-document.querySelectorAll('.trip-tab').forEach(tab => {
-    tab.addEventListener('click', () => {
-        activeTripType = tab.dataset.tripType;
-        document.querySelectorAll('.trip-tab').forEach(item => {
-            const isActive = item === tab;
-            item.classList.toggle('active', isActive);
-            item.setAttribute('aria-selected', String(isActive));
-        });
+document.querySelectorAll('[data-renter-status-filter]').forEach(btn => {
+    btn.addEventListener('click', () => {
+        activeRenterStatusFilter = btn.dataset.renterStatusFilter;
         renderTrips();
     });
 });
@@ -2233,17 +2235,17 @@ async function loadPaymentCards() {
                             <i class="${brandIcon} payment-card-brand-icon"></i>
                             <span class="payment-card-bank-name">${c.bankName || brandName}</span>
                         </div>
-                        ${c.isDefault ? '<span class="badge-default-card"><i class="fa-solid fa-circle-check"></i> Mặc định</span>' : ''}
+                        ${c.isDefault ? '<span class="payment-card-default-badge" style="font-size:11px;font-weight:700;color:#b88a32;">Mặc định</span>' : ''}
                     </div>
                     <div class="payment-card-number">${maskedNum}</div>
                     <div class="payment-card-bottom">
                         <div>
                             <div class="payment-card-holder-name">${c.cardHolderName || 'Chủ thẻ'}</div>
-                            ${expiryStr ? `<div class="payment-card-expiry">Hạn: ${expiryStr}</div>` : ''}
+                            ${expiryStr ? `<div class="payment-card-expiry">Hết hạn ${expiryStr}</div>` : ''}
                         </div>
                         <div class="payment-card-actions">
-                            ${!c.isDefault ? `<button type="button" class="btn-set-default-card" data-card-id="${c.cardId}">Đặt mặc định</button>` : ''}
-                            <button type="button" class="btn-delete-card" data-card-id="${c.cardId}" title="Xóa thẻ" aria-label="Xóa thẻ"><i class="fa-regular fa-trash-can"></i></button>
+                            ${!c.isDefault ? `<button type="button" class="flat-field-action btn-set-default-card" data-card-id="${c.cardId}" style="font-size:12px;">Đặt mặc định</button>` : ''}
+                            <button type="button" class="flat-field-action btn-delete-card" data-card-id="${c.cardId}" style="font-size:12px;${c.isDefault ? '' : 'color:#dc2626;'}" title="Xóa thẻ" aria-label="Xóa thẻ">${c.isDefault ? 'Gỡ thẻ' : 'Xóa'}</button>
                         </div>
                     </div>
                 </div>

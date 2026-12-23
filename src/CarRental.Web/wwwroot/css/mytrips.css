@@ -13,7 +13,7 @@ body {
     display: flex;
     flex: 1 0 auto;
     min-height: max(520px, calc(100vh - 280px));
-    background: #f1f5f9;
+    background: #f3f4f6;
 }
 
 .header .nav-links a[aria-current="page"],
@@ -27,15 +27,15 @@ body {
 
 /* Sidebar đồng bộ với become-owner */
 .trips-sidebar {
-    flex: 0 0 250px;
-    width: 250px;
-    min-width: 250px;
-    max-width: 250px;
+    flex: 0 0 300px;
+    width: 300px;
+    min-width: 300px;
+    max-width: 300px;
     display: flex;
     flex-direction: column;
-    padding: 18px 12px;
-    border-right: 1px solid #edf0f3;
-    background: #fff;
+    padding: 24px 16px;
+    border-right: 1px solid #e5e7eb;
+    background: #f9fafb;
     box-sizing: border-box;
 }
 
@@ -3626,3 +3626,99 @@ body {
 
 
 
+
+
+/* Integrated UI Redesign Polish (Preserves JS IDs & APIs) */
+.trips-main {
+    background: #f3f4f6;
+}
+.trips-main .panel {
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.payment-card-item {
+    transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.15s ease;
+    cursor: pointer;
+}
+.payment-card-item:hover {
+    border-color: #cbd5e1;
+    background-color: #fafafa;
+}
+
+.flat-account-content {
+    max-width: 820px;
+}
+.flat-panel {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 24px 28px;
+}
+.flat-personal-details {
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+}
+.flat-field-row {
+    background: transparent !important;
+    border: none !important;
+    border-bottom: 1px solid #ebebeb !important;
+    border-radius: 0 !important;
+    padding: 14px 0 !important;
+}
+.payment-card-footer-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 16px;
+}
+.soft-pass-wrap input {
+    padding-left: 14px !important;
+    border-radius: 10px !important;
+    border: 1px solid #d1d5db !important;
+    background: #fafafa !important;
+}
+.soft-pass-wrap input:focus {
+    background: #ffffff !important;
+    border-color: #222222 !important;
+}
+.btn-save-password {
+    border-radius: 10px !important;
+    height: 44px !important;
+    font-weight: 700 !important;
+}
+
+.visually-hidden {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+}
+.trips-main {
+    padding: 32px 40px !important;
+}
+.section-page-heading,
+.flat-account-content {
+    max-width: 820px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+[hidden] {
+    display: none !important;
+}
+.flat-profile-grid {
+    display: block !important;
+}
+.flat-identity-card {
+    display: none !important;
+}
+.flat-account-content .panel-heading {
+    margin-bottom: 8px;
+}
