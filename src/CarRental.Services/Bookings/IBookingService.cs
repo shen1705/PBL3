@@ -30,6 +30,8 @@ public interface IBookingService
 
     Task<ServiceResult<BookingDetailDto>> ConfirmReturnAsync(int bookingId, ConfirmHandoverRequest request, string currentUserId, CancellationToken ct = default);
 
+    Task<ServiceResult<BookingDetailDto>> PayRemainingAsync(int bookingId, PayRemainingRequest request, string renterUserId, CancellationToken ct = default);
+
     Task<ServiceResult<ReviewDto>> SubmitReviewAsync(CreateReviewRequest request, string currentUserId, CancellationToken ct = default);
 
     Task<ServiceResult<bool>> ReportReviewAsync(int reviewId, CarRental.Models.DTOs.Reviews.ReportReviewRequest request, string currentUserId, CancellationToken ct = default);

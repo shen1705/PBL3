@@ -128,11 +128,12 @@ public static class MockAccountStatuses
 public static class MockTransactionTypes
 {
     public const string Deposit = "Deposit";
+    public const string Remaining = "Remaining";
     public const string Refund = "Refund";
     public const string Transfer = "Transfer";
     public const string Penalty = "Penalty";
 
-    public static readonly IReadOnlyList<string> All = [Deposit, Refund, Transfer, Penalty];
+    public static readonly IReadOnlyList<string> All = [Deposit, Remaining, Refund, Transfer, Penalty];
 }
 // simulated transaction status 
 public static class MockTransactionStatuses
@@ -179,7 +180,7 @@ public static class SettingKeys
 
 public static class BusinessRules
 {
-    public const decimal DepositRate = 0.25m;             // 25% deposit upon booking, 75% paid at trip completion
+    public const decimal DepositRate = 0.25m;             // 25% deposit held in Escrow; remaining 75% paid online at trip end
     public const decimal OwnerCancelPenaltyRate = 0.08m;  // Owner penalty 8% price_locked_total
     public const decimal DefaultCommissionRate = 0.05m;   // platform commission 5%
     public const int ResponseDeadlineHours = 24;          // max owner response time in hours

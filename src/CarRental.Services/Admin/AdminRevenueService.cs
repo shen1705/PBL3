@@ -43,7 +43,11 @@ public class AdminRevenueService : IAdminRevenueService
             return ServiceResult<AdminRevenueReportDto>.Fail("Không tìm thấy thông tin tài khoản.", ErrorCodes.NotFound);
 
         var roles = await _userManager.GetRolesAsync(user);
-        if (!roles.Contains(RoleNames.Admin))
+        var claims = await _userManager.GetClaimsAsync(user);
+        bool isFullAdmin = roles.Contains(RoleNames.Admin) &&
+                           !roles.Contains(RoleNames.Staff) &&
+                           claims.Any(c => c.Type == AppClaimTypes.CanManageSystemConfig && c.Value == AppClaimTypes.GrantedValue);
+        if (!isFullAdmin)
             return ServiceResult<AdminRevenueReportDto>.Fail("Chỉ Quản trị viên cấp cao (Admin) mới có quyền truy cập báo cáo doanh thu toàn sàn.", ErrorCodes.Forbidden);
 
         // commission rate setting

@@ -190,8 +190,8 @@ public class BookingService : IBookingService
         decimal deliveryFee = string.Equals(request.DeliveryMethod, "delivery", StringComparison.OrdinalIgnoreCase) ? 100_000m : 0m;
         decimal insuranceFee = 50_000m * rentalDays;
         decimal total = rentalSubtotal + deliveryFee + insuranceFee;
-        // Thanh toán 100% online vào Ký quỹ Sàn Escrow
-        decimal depositAmount = total;
+        // Thu cọc 25% vào Ký quỹ Sàn Escrow; phần còn lại thanh toán trực tuyến ở cuối chuyến
+        decimal depositAmount = Math.Round(total * BusinessRules.DepositRate);
 
         // create deposit hold
         var hold = new DepositHold
@@ -327,6 +327,7 @@ public class BookingService : IBookingService
             Status = booking.Status,
             PriceLockedTotal = booking.PriceLockedTotal,
             DepositAmount = booking.DepositAmount,
+            TotalPaidAmount = booking.DepositAmount,
             PricePerDayAtBooking = booking.PricePerDayAtBooking,
             RentalSubtotal = booking.RentalSubtotal,
             DeliveryFee = booking.DeliveryFee,
@@ -587,6 +588,10 @@ public class BookingService : IBookingService
                                   transaction.Status == MockTransactionStatuses.Succeeded)
             .OrderByDescending(transaction => transaction.CreatedAt)
             .FirstOrDefault();
+        var totalPaidAmount = booking.Payment?.Transactions
+            .Where(t => (t.TransactionType == MockTransactionTypes.Deposit || t.TransactionType == MockTransactionTypes.Remaining) &&
+                        t.Status == MockTransactionStatuses.Succeeded)
+            .Sum(t => t.Amount) ?? booking.DepositAmount;
 
         var now = _clock.UtcNow;
         var lockingStatuses = BookingStatuses.Locking.ToArray();
@@ -642,6 +647,7 @@ public class BookingService : IBookingService
             Status = booking.Status,
             PriceLockedTotal = booking.PriceLockedTotal,
             DepositAmount = booking.DepositAmount,
+            TotalPaidAmount = totalPaidAmount,
             PricePerDayAtBooking = booking.PricePerDayAtBooking ?? (matchesLegacyBasePrice ? booking.Listing!.PricePerDay : null),
             RentalSubtotal = booking.RentalSubtotal ?? (matchesLegacyBasePrice ? booking.PriceLockedTotal : null),
             DeliveryFee = booking.DeliveryFee ?? (matchesLegacyBasePrice ? 0m : null),
@@ -1244,6 +1250,22 @@ public class BookingService : IBookingService
                 return ServiceResult<BookingDetailDto>.Fail("Đơn thuê đang có khiếu nại/tranh chấp chưa được giải quyết. Không thể hoàn tất chuyến đi.", ErrorCodes.Conflict);
             }
 
+            var payment = await _db.Payments
+                .Include(p => p.Transactions)
+                .FirstOrDefaultAsync(p => p.BookingId == bookingId, ct);
+
+            decimal totalPaidToEscrow = payment?.Transactions
+                .Where(t => (t.TransactionType == MockTransactionTypes.Deposit || t.TransactionType == MockTransactionTypes.Remaining) &&
+                            t.Status == MockTransactionStatuses.Succeeded)
+                .Sum(t => t.Amount) ?? booking.DepositAmount;
+            if (totalPaidToEscrow < booking.PriceLockedTotal)
+            {
+                decimal remainingDue = booking.PriceLockedTotal - totalPaidToEscrow;
+                return ServiceResult<BookingDetailDto>.Fail(
+                    $"Khách thuê chưa thanh toán phần tiền còn lại cuối chuyến ({remainingDue:N0} đ). Vui lòng yêu cầu khách thanh toán trước khi nghiệm thu hoàn tất.",
+                    ErrorCodes.InvalidState);
+            }
+
             booking.Status = BookingStatuses.Completed;
             booking.CompletedAt = now;
 
@@ -1253,9 +1275,7 @@ public class BookingService : IBookingService
                 booking.SourceHold.Status = DepositHoldStatuses.Converted;
             }
 
-            // record payment & revenue
-            var payment = await _db.Payments.FirstOrDefaultAsync(p => p.BookingId == bookingId, ct);
-            // Task 1 - Flaw 4: Khi hoàn tất, cọc Escrow 100% được giải ngân quyết toán cho Chủ xe (Transferred)
+            // Task 1 - Flaw 4: Khi hoàn tất, toàn bộ tiền thuê trong Escrow được giải ngân quyết toán cho Chủ xe (Transferred)
             decimal commissionRate = BusinessRules.DefaultCommissionRate;
             decimal commissionAmount = Math.Round(booking.PriceLockedTotal * commissionRate);
             decimal netOwnerPayout = booking.PriceLockedTotal - commissionAmount;
@@ -1338,6 +1358,83 @@ public class BookingService : IBookingService
         await _db.SaveChangesAsync(ct);
 
         return await GetBookingDetailAsync(bookingId, currentUserId, ct);
+    }
+
+    public async Task<ServiceResult<BookingDetailDto>> PayRemainingAsync(
+        int bookingId,
+        PayRemainingRequest request,
+        string renterUserId,
+        CancellationToken ct = default)
+    {
+        var booking = await _db.Bookings
+            .Include(b => b.Vehicle)
+            .Include(b => b.Payment)
+                .ThenInclude(p => p!.Transactions)
+            .FirstOrDefaultAsync(b => b.BookingId == bookingId, ct);
+
+        if (booking == null)
+            return ServiceResult<BookingDetailDto>.Fail("Không tìm thấy đơn thuê xe.", ErrorCodes.NotFound);
+
+        if (booking.RenterId != renterUserId)
+            return ServiceResult<BookingDetailDto>.Fail("Chỉ khách thuê của đơn mới có quyền thanh toán phần còn lại.", ErrorCodes.Forbidden);
+
+        if (booking.Status != BookingStatuses.Ongoing)
+            return ServiceResult<BookingDetailDto>.Fail("Thanh toán phần còn lại chỉ áp dụng khi chuyến đi đang diễn ra.", ErrorCodes.InvalidState);
+
+        var payment = booking.Payment;
+        if (payment == null)
+        {
+            payment = new Payment
+            {
+                BookingId = bookingId,
+                DepositStatus = DepositStatuses.Held,
+                CommissionRate = BusinessRules.DefaultCommissionRate
+            };
+            _db.Payments.Add(payment);
+        }
+
+        decimal totalPaid = payment.Transactions
+            .Where(t => (t.TransactionType == MockTransactionTypes.Deposit || t.TransactionType == MockTransactionTypes.Remaining) &&
+                        t.Status == MockTransactionStatuses.Succeeded)
+            .Sum(t => t.Amount);
+
+        decimal remaining = booking.PriceLockedTotal - totalPaid;
+        if (remaining <= 0)
+            return await GetBookingDetailAsync(bookingId, renterUserId, ct);
+
+        var now = _clock.UtcNow;
+        var renterAcc = await _db.MockBankAccounts.FirstOrDefaultAsync(a => a.UserId == renterUserId, ct);
+        var escrowAcc = await _db.MockBankAccounts.FirstOrDefaultAsync(a => a.AccountNumber == "ESCROW-0001", ct);
+        if (renterAcc != null && escrowAcc != null)
+        {
+            _db.MockBankTransactions.Add(new MockBankTransaction
+            {
+                ReferenceCode = $"REMAINING-{bookingId}-{now:yyyyMMddHHmmss}",
+                Payment = payment,
+                FromAccountId = renterAcc.AccountId,
+                ToAccountId = escrowAcc.AccountId,
+                TransactionType = MockTransactionTypes.Remaining,
+                Amount = remaining,
+                Status = MockTransactionStatuses.Succeeded,
+                CreatedAt = now
+            });
+        }
+
+        await _notificationService.CreateNotificationAsync(
+            booking.Vehicle.OwnerId,
+            "Khách đã thanh toán phần tiền còn lại",
+            $"Khách thuê đơn #{booking.BookingId} ({booking.Vehicle.Brand} {booking.Vehicle.Model}) đã thanh toán đủ {remaining:N0} đ phần còn lại qua sàn. Bạn có thể kiểm tra xe và xác nhận hoàn tất.",
+            "trip",
+            booking.BookingId,
+            "/owner",
+            ct);
+
+        await _db.SaveChangesAsync(ct);
+
+        _logger.LogInformation("Khách thuê {RenterId} đã thanh toán phần còn lại {Amount} cho Đơn thuê #{BookingId}",
+            renterUserId, remaining, bookingId);
+
+        return await GetBookingDetailAsync(bookingId, renterUserId, ct);
     }
 
     public async Task<ServiceResult<ReviewDto>> SubmitReviewAsync(

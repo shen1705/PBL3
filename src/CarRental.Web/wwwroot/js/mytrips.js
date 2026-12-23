@@ -1039,12 +1039,16 @@ function renderTripDetail(booking, tab = 'overview') {
             } else {
                 if (renterConfirmed) {
                     title = 'Đã gửi biên bản trả xe';
-                    description = 'Bạn đã gửi thông tin bàn giao trả xe. Đang chờ chủ xe kiểm tra thực tế xe và xác nhận nghiệm thu hoàn tất chuyến đi.';
-                    actions = `${booking.hasDispute ? `<span class="trip-detail-state">Khiếu nại: ${escapeTripHtml(booking.disputeStatus || 'Đang xử lý')}</span>` : '<button type="button" class="trip-detail-action is-secondary" data-trip-detail-action="dispute">Báo sự cố</button>'}`;
+                    description = booking.remainingAmount > 0
+                        ? 'Bạn đã gửi biên bản trả xe. Vui lòng thanh toán nốt phần tiền còn lại qua sàn để chủ xe xác nhận hoàn tất.'
+                        : 'Bạn đã gửi thông tin bàn giao trả xe. Đang chờ chủ xe kiểm tra thực tế xe và xác nhận nghiệm thu hoàn tất chuyến đi.';
+                    actions = `${booking.remainingAmount > 0 ? `<button type="button" class="trip-detail-action is-primary" data-trip-detail-action="pay-remaining">Thanh toán cuối chuyến (${formatTripMoney(booking.remainingAmount)})</button>` : ''}${booking.hasDispute ? `<span class="trip-detail-state">Khiếu nại: ${escapeTripHtml(booking.disputeStatus || 'Đang xử lý')}</span>` : '<button type="button" class="trip-detail-action is-secondary" data-trip-detail-action="dispute">Báo sự cố</button>'}`;
                 } else {
                     title = 'Chuyến đang diễn ra';
-                    description = 'Mở biên bản trả xe để ghi nhận tình trạng xe (ODO, mức xăng) và bàn giao cho chủ xe.';
-                    actions = `<button type="button" class="trip-detail-action is-primary" data-trip-detail-action="handover">Mở biên bản trả xe</button>${booking.hasDispute ? `<span class="trip-detail-state">Khiếu nại: ${escapeTripHtml(booking.disputeStatus || 'Đang xử lý')}</span>` : '<button type="button" class="trip-detail-action is-secondary" data-trip-detail-action="dispute">Báo sự cố</button>'}`;
+                    description = booking.remainingAmount > 0
+                        ? 'Bạn có thể gia hạn thời gian thuê trực tiếp bên dưới, hoặc mở biên bản trả xe và thanh toán phần còn lại ở cuối chuyến.'
+                        : 'Mở biên bản trả xe để ghi nhận tình trạng xe (ODO, mức xăng) và bàn giao cho chủ xe.';
+                    actions = `${booking.remainingAmount > 0 ? `<button type="button" class="trip-detail-action is-primary" data-trip-detail-action="pay-remaining">Thanh toán cuối chuyến (${formatTripMoney(booking.remainingAmount)})</button>` : ''}<button type="button" class="trip-detail-action is-secondary" data-trip-detail-action="handover">Mở biên bản trả xe</button>${booking.hasDispute ? `<span class="trip-detail-state">Khiếu nại: ${escapeTripHtml(booking.disputeStatus || 'Đang xử lý')}</span>` : '<button type="button" class="trip-detail-action is-secondary" data-trip-detail-action="dispute">Báo sự cố</button>'}`;
                 }
             }
         } else if (status === 'Completed') {
@@ -1139,6 +1143,15 @@ function renderTripDetail(booking, tab = 'overview') {
                 ${tripDetailRow('Nhận xe', formatTripDate(booking.startDate, true))}
                 ${tripDetailRow('Trả xe', formatTripDate(booking.endDate, true))}
                 ${tripDetailRow('Thời gian thuê', `${booking.rentalDays || 0} ngày`)}
+                ${!isOwner && ['Accepted', 'Ongoing'].includes(status) ? `
+                <div class="trip-extend-box" style="margin:12px 0;padding:12px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc">
+                    <h4 style="margin:0 0 8px 0;font-size:14px">Gia hạn thời gian thuê trực tiếp</h4>
+                    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                        <input type="datetime-local" id="extendNewEndDate" value="${escapeTripHtml(String(booking.endDate || '').slice(0, 16))}" min="${escapeTripHtml(String(booking.endDate || '').slice(0, 16))}" style="padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px">
+                        <button type="button" class="trip-detail-action is-primary" data-trip-detail-action="extend">Xác nhận gia hạn</button>
+                    </div>
+                    <small id="extendEstimateHint" style="display:block;margin-top:6px;color:#475569">Chọn ngày trả xe mới để tự động cộng thêm vào hóa đơn hiện tại.</small>
+                </div>` : ''}
                 <details class="trip-rental-calendar"><summary>Lịch hoạt động &amp; ngày bận</summary>${renderRentalCalendar(booking)}</details>
                 ${tripDetailRow('Hình thức nhận xe', booking.deliveryMethod || 'Nhận tại địa điểm xe')}
                 ${booking.deliveryAddress ? tripDetailRow('Địa chỉ giao xe', booking.deliveryAddress) : ''}
@@ -1161,12 +1174,20 @@ function renderTripDetail(booking, tab = 'overview') {
                     <div><span>Phụ phí phát sinh</span>${extraFees && extraFees > 0 ? `<small>${escapeTripHtml(feeNotes)}</small>` : ''}</div>
                     <strong>${extraFees && extraFees > 0 ? formatTripMoney(extraFees) : '0 đ'}</strong>
                 </div>
-                <div class="trip-payment-total"><span>Tổng giá trị thuê</span><strong>${formatTripMoney(booking.priceLockedTotal)}</strong></div>
+                <div class="trip-payment-total"><span>Tổng giá trị thuê (Bill)</span><strong>${formatTripMoney(booking.priceLockedTotal)}</strong></div>
                 <div class="trip-payment-deposit">
                     <div class="trip-payment-line">
-                        <div><span>Thanh toán Ký quỹ (100%)</span><span class="trip-payment-status">${escapeTripHtml(depositLabel)}</span></div>
-                        <strong>${formatTripMoney(booking.depositAmount)}</strong>
+                        <div><span>Đã đặt cọc / đã thanh toán</span><span class="trip-payment-status">${escapeTripHtml(depositLabel)}</span></div>
+                        <strong>${formatTripMoney(booking.totalPaidAmount != null ? booking.totalPaidAmount : booking.depositAmount)}</strong>
                     </div>
+                    <div class="trip-payment-line" style="margin-top:8px">
+                        <div><span>Còn lại thanh toán cuối chuyến</span></div>
+                        <strong style="color:${Number(booking.remainingAmount || 0) > 0 ? '#dc2626' : '#059669'}">${Number(booking.remainingAmount || 0) > 0 ? formatTripMoney(booking.remainingAmount) : 'Đã thanh toán đủ'}</strong>
+                    </div>
+                    ${!isOwner && status === 'Ongoing' && Number(booking.remainingAmount || 0) > 0 ? `
+                    <div style="margin-top:10px">
+                        <button type="button" class="trip-detail-action is-primary" style="width:100%" data-trip-detail-action="pay-remaining">Thanh toán cuối chuyến (${formatTripMoney(booking.remainingAmount)})</button>
+                    </div>` : ''}
                 </div>
             </aside>
         </div>
@@ -1231,6 +1252,19 @@ async function handleTripDetailAction(action, button) {
         const consent = tripDetailView.querySelector('[data-trip-terms-checkbox]');
         if (!consent?.checked) return;
         url = `/api/bookings/${bookingId}/accept-terms`;
+    } else if (action === 'extend') {
+        const newEndInput = tripDetailView.querySelector('#extendNewEndDate');
+        const newEndDate = newEndInput?.value;
+        if (!newEndDate) {
+            alert('Vui lòng chọn thời gian trả xe mới.');
+            return;
+        }
+        url = `/api/bookings/${bookingId}/extend`;
+        body = { newEndDate };
+    } else if (action === 'pay-remaining') {
+        if (!confirm(`Xác nhận thanh toán phần tiền còn lại ${formatTripMoney(currentTripDetail.remainingAmount)} qua sàn AZU Car?`)) return;
+        url = `/api/bookings/${bookingId}/pay-remaining`;
+        body = { paymentMethod: 'online_escrow_remaining' };
     } else if (action === 'pickup' || action === 'return') {
         url = `/api/bookings/${bookingId}/${action}`;
         const form = tripDetailView.querySelector(`[data-handover-form="${action}"]`);

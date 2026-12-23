@@ -38,7 +38,9 @@ public class BookingDetailDto
     public string Status { get; set; } = string.Empty;
     public decimal PriceLockedTotal { get; set; }
     public decimal DepositAmount { get; set; }
-    public decimal RemainingAmount => PriceLockedTotal > DepositAmount ? PriceLockedTotal - DepositAmount : 0m;
+    public decimal TotalPaidAmount { get; set; }
+    public decimal RemainingAmount => PriceLockedTotal > TotalPaidAmount ? PriceLockedTotal - TotalPaidAmount : 0m;
+    public bool IsRemainingPaid => TotalPaidAmount >= PriceLockedTotal;
     public decimal? PricePerDayAtBooking { get; set; }
     public decimal? RentalSubtotal { get; set; }
     public decimal? DeliveryFee { get; set; }

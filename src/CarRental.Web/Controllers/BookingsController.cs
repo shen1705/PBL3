@@ -405,4 +405,25 @@ public class BookingsController : ControllerBase
 
         return Ok(result);
     }
+
+    // Thanh toán phần còn lại cuối chuyến
+    [Authorize]
+    [HttpPost("api/bookings/{id:int}/pay-remaining")]
+    public async Task<IActionResult> PayRemaining(int id, [FromBody] PayRemainingRequest request, CancellationToken ct)
+    {
+        var userId = _currentUser.UserId;
+        if (string.IsNullOrWhiteSpace(userId))
+            return Unauthorized(new { isSuccess = false, message = "Vui lòng đăng nhập.", errorCode = ErrorCodes.Unauthorized });
+
+        var result = await _bookingService.PayRemainingAsync(id, request ?? new PayRemainingRequest(), userId, ct);
+        if (!result.IsSuccess)
+        {
+            if (result.ErrorCode == ErrorCodes.NotFound) return NotFound(result);
+            if (result.ErrorCode == ErrorCodes.Forbidden) return StatusCode(StatusCodes.Status403Forbidden, result);
+            if (result.ErrorCode == ErrorCodes.Conflict) return Conflict(result);
+            return BadRequest(result);
+        }
+
+        return Ok(result);
+    }
 }

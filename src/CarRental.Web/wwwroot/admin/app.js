@@ -63,14 +63,43 @@ const STATUS_DICT = {
   // Dispute
   'Open': { text: 'Đang xử lý', cls: 'pending' },
   'Resolved': { text: 'Đã giải quyết', cls: 'approved' },
-  // Bookings
+  // Bookings & Payments
   'Completed': { text: 'Hoàn tất', cls: 'approved' },
   'Ongoing': { text: 'Đang thuê', cls: 'inrental' },
   'Accepted': { text: 'Đã xác nhận', cls: 'approved' },
   'WaitingPayment': { text: 'Chờ cọc', cls: 'pending' },
+  'Expired': { text: 'Hết hạn', cls: 'cancelled' },
   'Cancelled': { text: 'Đã hủy', cls: 'cancelled' },
+  'Succeeded': { text: 'Thành công', cls: 'approved' },
+  'Failed': { text: 'Thất bại', cls: 'rejected' },
   // Users
   'Sanctioned': { text: 'Bị xử phạt', cls: 'rejected' }
+};
+
+const DEPOSIT_STATUS_LABELS = {
+  'Held': 'Đang giữ tại sàn',
+  'Released': 'Đã giải ngân',
+  'Transferred': 'Đã giải ngân',
+  'Refunded': 'Đã hoàn tiền',
+  'Settled': 'Đã tất toán',
+  'Forfeited': 'Đã khấu trừ phạt',
+  'Pending': 'Đang chờ xử lý'
+};
+
+const TX_TYPE_LABELS = {
+  'Deposit': 'Thu tiền cọc',
+  'Remaining': 'Thanh toán cuối chuyến',
+  'Refund': 'Hoàn tiền cọc',
+  'Transfer': 'Chi trả chủ xe',
+  'Payout': 'Chi trả chủ xe',
+  'Commission': 'Hoa hồng sàn',
+  'Penalty': 'Khấu trừ phạt vi phạm'
+};
+
+const RESOLUTION_LABELS = {
+  'ReleaseToOwner': 'Giải ngân cho chủ xe',
+  'RefundToRenter': 'Hoàn tiền cho khách thuê',
+  'PartialPenalty': 'Khấu trừ bồi thường một phần'
 };
 
 const DISPUTE_CAT_LABELS = {
@@ -94,7 +123,19 @@ const badge = (s) => {
 
 // State
 let currentUser = null;
-let page = ['overview', 'owners', 'listings', 'disputes', 'reviews', 'users', 'fees', 'revenue', 'logs'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'overview';
+const VALID_PAGES = ['overview', 'owners', 'listings', 'bookings', 'booking-detail', 'disputes', 'reviews', 'users', 'fees', 'revenue', 'logs'];
+function parseHashState() {
+  const raw = location.hash.slice(1);
+  if (raw.startsWith('booking-detail/')) {
+    const id = parseInt(raw.split('/')[1], 10);
+    if (!isNaN(id) && id > 0) return { page: 'booking-detail', bookingId: id };
+  }
+  return { page: VALID_PAGES.includes(raw) && raw !== 'booking-detail' ? raw : 'overview', bookingId: null };
+}
+const initHashState = parseHashState();
+let page = initHashState.page;
+let selectedBookingId = initHashState.bookingId;
+let bookingBackPage = 'bookings';
 let filter = 'all';
 let query = '';
 let pageCache = {};
@@ -139,6 +180,8 @@ const pageNames = {
   overview: 'Tổng quan',
   owners: 'Hồ sơ chủ xe',
   listings: 'Quản lý tin đăng',
+  bookings: 'Đơn thuê & Tra soát',
+  'booking-detail': 'Chi tiết đơn thuê',
   disputes: 'Tranh chấp',
   reviews: 'Báo cáo đánh giá',
   users: 'Người dùng',
@@ -558,14 +601,267 @@ async function renderDisputes() {
                 <td>${badge(d.status)}</td>
                 <td>
                   <div class="row-actions">
-                    <button class="btn small" data-detail="dispute:${d.disputeId}">Chi tiết</button>
-                    ${d.status === 'Open' ? `<button class="btn small gold-btn" data-action="dispute-resolve:${d.disputeId}">Giải quyết</button>` : ''}
+                    <button class="btn small" data-detail="dispute:${d.disputeId}">Tóm tắt</button>
+                    <button class="btn small primary" onclick="openBookingDetailPage(${d.bookingId}, 'disputes')">Xem chi tiết đơn</button>
                   </div>
                 </td>
               </tr>
             `).join('') : `<tr><td colspan="7" class="empty">Không có vụ việc tranh chấp phù hợp</td></tr>`}
           </tbody>
         </table>
+      </div>
+    </section>`;
+}
+
+async function renderBookings() {
+  const [resMetrics, resList] = await Promise.all([
+    api('/api/admin/bookings/metrics'),
+    api(`/api/admin/bookings?page=1&pageSize=50${filter !== 'all' ? `&status=${encodeURIComponent(filter)}` : ''}${query ? `&searchTerm=${encodeURIComponent(query)}` : ''}`)
+  ]);
+
+  const m = resMetrics?.data || { totalBookings: 0, pendingCount: 0, acceptedCount: 0, ongoingCount: 0, completedCount: 0, cancelledOrExpiredCount: 0, disputedCount: 0 };
+  const items = resList?.data?.items || [];
+
+  const filters = [
+    ['all', 'Tất cả'],
+    ['Pending', 'Chờ duyệt'],
+    ['Accepted', 'Đã xác nhận'],
+    ['Ongoing', 'Đang thuê'],
+    ['Completed', 'Hoàn tất'],
+    ['Disputed', 'Có tranh chấp'],
+    ['Cancelled', 'Đã hủy'],
+    ['Expired', 'Hết hạn']
+  ];
+
+  return header('Đơn thuê & Tra soát', 'Tra cứu toàn bộ vòng đời đơn thuê, dòng tiền ký quỹ 100% và biên bản bàn giao phục vụ đối soát', '') +
+    `<div class="stats-grid">
+      ${stat('Tổng đơn thuê', m.totalBookings, `${m.pendingCount} chờ duyệt · ${m.acceptedCount} đã xác nhận`, 'calendar')}
+      ${stat('Đang thực hiện', m.ongoingCount, 'Khách đang sử dụng xe', 'car-front')}
+      ${stat('Đã hoàn tất', m.completedCount, 'Đã tất toán ký quỹ', 'check-circle')}
+      ${stat('Có tranh chấp mở', m.disputedCount, 'Đang tạm giữ giải ngân', 'alert-triangle')}
+    </div>
+    <section class="panel">
+      <div class="panel-heading">
+        <h2>Danh sách đơn thuê xe</h2>
+        <small>${items.length} đơn hiển thị</small>
+      </div>
+      ${listToolbar('Mã đơn #BK-, biển số, tên xe, khách thuê, chủ xe...', filters)}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Mã đơn</th>
+              <th>Phương tiện</th>
+              <th>Khách thuê & Chủ xe</th>
+              <th>Thời gian thuê</th>
+              <th>Tổng ký quỹ</th>
+              <th>Trạng thái</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${items.length ? items.map(b => `
+              <tr>
+                <td><strong>#BK-${b.bookingId}</strong><span class="sub">${formatDate(b.createdAt)}</span></td>
+                <td><strong>${escapeHtml(b.vehicleName)}</strong><span class="sub">${escapeHtml(b.licensePlate || '—')}</span></td>
+                <td>
+                  <strong>Thuê: ${escapeHtml(b.renterName)}</strong>
+                  <span class="sub">Chủ: ${escapeHtml(b.ownerName)}</span>
+                </td>
+                <td>
+                  <strong>${formatDate(b.startDate)}</strong>
+                  <span class="sub">→ ${formatDate(b.endDate)} (${b.rentalDays} ngày)</span>
+                </td>
+                <td>
+                  <strong class="gold">${money(b.priceLockedTotal)}</strong>
+                  <span class="sub">${escapeHtml(DEPOSIT_STATUS_LABELS[b.depositStatus] || b.depositStatus || '—')}</span>
+                </td>
+                <td>
+                  ${badge(b.status)}
+                  ${b.hasDispute ? '<span class="badge rejected" style="margin-left:4px">Tranh chấp</span>' : ''}
+                </td>
+                <td>
+                  <div class="row-actions">
+                    <button class="btn small primary" onclick="openBookingDetailPage(${b.bookingId}, 'bookings')">Xem chi tiết</button>
+                  </div>
+                </td>
+              </tr>
+            `).join('') : `<tr><td colspan="7" class="empty">Không có đơn thuê nào phù hợp</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    </section>`;
+}
+
+async function renderBookingDetail(bookingId) {
+  if (!bookingId) {
+    return `<div class="panel"><p class="empty">Không xác định được mã đơn thuê cần tra soát.</p></div>`;
+  }
+  const res = await api(`/api/admin/bookings/${bookingId}`);
+  if (!res?.isSuccess || !res.data) {
+    return `<div class="panel">
+      <div class="row-actions" style="margin-bottom:12px">
+        <button class="btn small" onclick="go('${bookingBackPage || 'bookings'}')">← Quay lại</button>
+      </div>
+      <p class="empty">${escapeHtml(res?.message || 'Không thể tải chi tiết đơn thuê.')}</p>
+    </div>`;
+  }
+
+  const b = res.data;
+  const openDispute = (b.disputes || []).find(d => d.status === 'Open');
+  const backTarget = bookingBackPage || 'bookings';
+  const backLabel = backTarget === 'disputes' ? '← Quay lại danh sách tranh chấp' : '← Quay lại danh sách đơn thuê';
+  const imgUrl = b.coverImageUrl ? (b.coverImageUrl.startsWith('/') ? b.coverImageUrl : '/' + b.coverImageUrl) : '';
+  const depositStatusText = DEPOSIT_STATUS_LABELS[b.depositStatus] || b.depositStatus || '—';
+
+  return header(
+      `Chi tiết đơn thuê #BK-${b.bookingId}`,
+      `${escapeHtml(b.vehicleName)} (${escapeHtml(b.licensePlate || '—')}) · ${formatDate(b.startDate)} → ${formatDate(b.endDate)}`,
+      ''
+    ) +
+    `<section class="panel">
+      <div class="panel-heading">
+        <h2>Thông tin chung và các bên liên quan</h2>
+        <div>${badge(b.status)}</div>
+      </div>
+      <div style="display:grid;grid-template-columns:220px 1fr;gap:20px;align-items:start">
+        <div>
+          ${imgUrl ? `<img src="${imgUrl}" alt="${escapeHtml(b.vehicleName)}" style="width:100%;height:140px;object-fit:cover;border-radius:10px;border:1px solid var(--line)" onerror="this.style.display='none'">` : ''}
+          <div style="margin-top:8px;font-size:13px;color:var(--muted)">
+            Khu vực: <strong>${escapeHtml([b.district, b.city].filter(Boolean).join(', ') || '—')}</strong>
+          </div>
+        </div>
+        <div class="detail-list">
+          <div><span class="label">Mã đơn thuê</span><strong>#BK-${b.bookingId}</strong></div>
+          <div><span class="label">Xe thuê</span><strong>${escapeHtml(b.vehicleName)} (${escapeHtml(b.licensePlate || '—')})</strong></div>
+          <div><span class="label">Khách thuê</span><strong>${escapeHtml(b.renterName)} (${escapeHtml(b.renterPhone || '—')})</strong></div>
+          <div><span class="label">Email khách thuê</span><strong>${escapeHtml(b.renterEmail || '—')}</strong></div>
+          <div><span class="label">Chủ xe</span><strong>${escapeHtml(b.ownerName)} (${escapeHtml(b.ownerPhone || '—')})</strong></div>
+          <div><span class="label">Email chủ xe</span><strong>${escapeHtml(b.ownerEmail || '—')}</strong></div>
+          <div><span class="label">Nhận xe dự kiến</span><strong>${formatDate(b.startDate)}</strong></div>
+          <div><span class="label">Trả xe dự kiến</span><strong>${formatDate(b.endDate)} (${b.rentalDays} ngày)</strong></div>
+        </div>
+      </div>
+
+      <div style="border-top:1px solid var(--line);margin:24px 0 18px 0;padding-top:18px">
+        <div class="panel-heading" style="margin-bottom:12px">
+          <h2>Chi tiết dòng tiền ký quỹ và mốc thời gian</h2>
+          <small>Mã tham chiếu ký quỹ: ${escapeHtml(b.depositReferenceCode || '—')}</small>
+        </div>
+        <div class="detail-list">
+          <div><span class="label">Đơn giá mỗi ngày</span><strong>${b.pricePerDayAtBooking != null ? money(b.pricePerDayAtBooking) : '—'}</strong></div>
+          <div><span class="label">Tiền thuê gốc</span><strong>${b.rentalSubtotal != null ? money(b.rentalSubtotal) : '—'}</strong></div>
+          <div><span class="label">Phí giao nhận</span><strong>${b.deliveryFee != null ? money(b.deliveryFee) : '0 ₫'}</strong></div>
+          <div><span class="label">Phí bảo hiểm</span><strong>${b.insuranceFee != null ? money(b.insuranceFee) : '0 ₫'}</strong></div>
+          <div><span class="label">Tổng tiền ký quỹ đã giữ</span><strong class="gold">${money(b.priceLockedTotal)}</strong></div>
+          <div><span class="label">Trạng thái ký quỹ</span><strong>${escapeHtml(depositStatusText)}</strong></div>
+          <div><span class="label">Hoa hồng sàn (5%)</span><strong>${b.platformFeeAmount != null ? money(b.platformFeeAmount) : 'Chưa tất toán'}</strong></div>
+          <div><span class="label">Doanh thu ròng chủ xe (95%)</span><strong>${b.ownerNetAmount != null ? money(b.ownerNetAmount) : 'Chưa tất toán'}</strong></div>
+          <div><span class="label">Thời điểm tạo đơn</span><strong>${formatDate(b.createdAt)}</strong></div>
+          <div><span class="label">Ký hợp đồng điện tử</span><strong>${formatDate(b.termsAcceptedAt)}</strong></div>
+          <div><span class="label">Hạn chủ xe phản hồi</span><strong>${formatDate(b.responseDeadline)}</strong></div>
+          <div><span class="label">Thời điểm chủ xe duyệt</span><strong>${formatDate(b.acceptedAt)}</strong></div>
+          ${b.completedAt ? `<div><span class="label">Thời điểm hoàn tất</span><strong>${formatDate(b.completedAt)}</strong></div>` : ''}
+          ${b.cancelledAt ? `<div><span class="label">Thời điểm hủy</span><strong>${formatDate(b.cancelledAt)}</strong></div>` : ''}
+          ${b.cancelReason ? `<div><span class="label">Lý do hủy</span><strong>${escapeHtml(b.cancelReason)}</strong></div>` : ''}
+          ${b.rejectReason ? `<div><span class="label">Lý do từ chối</span><strong>${escapeHtml(b.rejectReason)}</strong></div>` : ''}
+        </div>
+      </div>
+
+      <div style="border-top:1px solid var(--line);margin:24px 0 18px 0;padding-top:18px">
+        <div class="panel-heading" style="margin-bottom:12px">
+          <h2>Biên bản bàn giao xe</h2>
+          <small>${(b.handovers || []).length} biên bản</small>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Giai đoạn</th>
+                <th>Người xác nhận</th>
+                <th>Thời gian</th>
+                <th>Số km (công-tơ-mét)</th>
+                <th>Mức nhiên liệu / Pin</th>
+                <th>Ghi chú tình trạng</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${(b.handovers || []).length ? b.handovers.map(h => `
+                <tr>
+                  <td><strong>${h.type === 'Pickup' ? 'Nhận xe' : 'Trả xe'}</strong></td>
+                  <td>${escapeHtml(h.confirmerName)}</td>
+                  <td>${formatDate(h.confirmedAt)}</td>
+                  <td>${h.odometer != null ? `${h.odometer} km` : '—'}</td>
+                  <td>${escapeHtml(h.fuelLevel || '—')}</td>
+                  <td style="white-space:normal">${escapeHtml(h.notes || 'Không có ghi chú')}</td>
+                </tr>
+              `).join('') : `<tr><td colspan="6" class="empty">Chưa có biên bản bàn giao nào cho đơn này</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div style="border-top:1px solid var(--line);margin:24px 0 18px 0;padding-top:18px">
+        <div class="panel-heading" style="margin-bottom:12px">
+          <h2>Lịch sử giao dịch dòng tiền</h2>
+          <small>${(b.transactions || []).length} giao dịch</small>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Mã giao dịch</th>
+                <th>Loại giao dịch</th>
+                <th>Số tiền</th>
+                <th>Trạng thái</th>
+                <th>Mã tham chiếu</th>
+                <th>Thời gian</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${(b.transactions || []).length ? b.transactions.map(t => `
+                <tr>
+                  <td><strong>#GD-${t.transactionId}</strong></td>
+                  <td>${escapeHtml(TX_TYPE_LABELS[t.transactionType] || t.transactionType)}</td>
+                  <td><strong>${money(t.amount)}</strong></td>
+                  <td>${badge(t.status)}</td>
+                  <td><code>${escapeHtml(t.referenceCode || '—')}</code></td>
+                  <td>${formatDate(t.createdAt)}</td>
+                </tr>
+              `).join('') : `<tr><td colspan="6" class="empty">Chưa phát sinh giao dịch tài chính</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div style="border-top:1px solid var(--line);margin:24px 0 18px 0;padding-top:18px">
+        <div class="panel-heading" style="margin-bottom:12px">
+          <h2>Tranh chấp và khiếu nại liên quan</h2>
+          <small>${(b.disputes || []).length} vụ việc</small>
+        </div>
+        ${(b.disputes || []).length ? b.disputes.map(d => {
+          const evImg = d.evidenceImage ? (d.evidenceImage.startsWith('/') ? d.evidenceImage : '/' + d.evidenceImage) : '';
+          return `
+            <div style="border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px">
+                <div><strong>#TC-${d.disputeId}</strong> · ${escapeHtml(d.raiserName)} (${escapeHtml(d.raiserRole)}) · ${formatDate(d.createdAt)}</div>
+                <div>${badge(d.status)}</div>
+              </div>
+              <p style="margin:6px 0;font-size:14px;line-height:1.5">${escapeHtml(d.description)}</p>
+              <div style="display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap">
+                <span class="badge approved">${DISPUTE_CAT_LABELS[d.category] || escapeHtml(d.category || 'Chung')}</span>
+                <span style="font-size:13px;color:var(--danger);font-weight:600">Đề xuất bồi thường: ${d.proposedAmount > 0 ? money(d.proposedAmount) : 'Không yêu cầu bồi thường'}</span>
+              </div>
+              ${evImg ? `<div style="margin-top:10px"><img src="${evImg}" alt="Bằng chứng khiếu nại" style="max-width:360px;max-height:180px;object-fit:cover;border-radius:8px;border:1px solid var(--line)" onerror="this.style.display='none'"></div>` : ''}
+              ${d.resolutionAction ? `<div style="margin-top:10px;font-size:13px;color:var(--muted)">Phán quyết: <strong>${escapeHtml(RESOLUTION_LABELS[d.resolutionAction] || d.resolutionAction)}</strong>${d.resolutionNotes ? ` — ${escapeHtml(d.resolutionNotes)}` : ''}</div>` : ''}
+            </div>
+          `;
+        }).join('') : `<p class="empty">Đơn thuê này không có tranh chấp hoặc khiếu nại nào.</p>`}
+      </div>
+
+      <div style="border-top:1px solid var(--line);margin-top:24px;padding-top:18px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+        <button type="button" class="btn" onclick="go('${backTarget}')">${backLabel}</button>
+        ${openDispute ? `<button type="button" class="btn gold-btn" data-action="dispute-resolve:${openDispute.disputeId}">Giải quyết tranh chấp #TC-${openDispute.disputeId}</button>` : ''}
       </div>
     </section>`;
 }
@@ -965,6 +1261,8 @@ async function render() {
       case 'overview': html = await renderOverview(); break;
       case 'owners': html = await renderOwners(); break;
       case 'listings': html = await renderListings(); break;
+      case 'bookings': html = await renderBookings(); break;
+      case 'booking-detail': html = await renderBookingDetail(selectedBookingId); break;
       case 'disputes': html = await renderDisputes(); break;
       case 'reviews': html = await renderReviews(); break;
       case 'users': html = await renderUsers(); break;
@@ -982,9 +1280,23 @@ async function render() {
   updateSidebarMetrics();
 }
 
+function openBookingDetailPage(bookingId, fromPage = 'bookings') {
+  bookingBackPage = fromPage || 'bookings';
+  selectedBookingId = bookingId;
+  page = 'booking-detail';
+  filter = 'all';
+  query = '';
+  const targetHash = `#booking-detail/${bookingId}`;
+  if (location.hash !== targetHash) history.pushState({ page: 'booking-detail', bookingId }, '', targetHash);
+  document.getElementById('sidebar')?.classList.remove('open');
+  render();
+  window.scrollTo(0, 0);
+}
+
 function go(p) {
-  if (!pageNames[p]) return;
+  if (!pageNames[p] || p === 'booking-detail') return;
   page = p;
+  selectedBookingId = null;
   filter = 'all';
   query = '';
   if (location.hash.slice(1) !== p) history.pushState({ page: p }, '', `#${p}`);
@@ -994,8 +1306,9 @@ function go(p) {
 }
 
 window.addEventListener('popstate', () => {
-  const p = location.hash.slice(1);
-  page = pageNames[p] ? p : 'overview';
+  const st = parseHashState();
+  page = st.page;
+  selectedBookingId = st.bookingId;
   filter = 'all';
   query = '';
   render();
@@ -1237,6 +1550,9 @@ async function showDetail(kind, id) {
         <div><span class="label">Trạng thái</span>${badge(d.status)}</div>
         ${d.resolutionAction ? `<div><span class="label">Phán quyết</span><strong>${escapeHtml(d.resolutionAction)}</strong></div>` : ''}
         ${d.resolutionNotes ? `<div><span class="label">Ghi chú kết quả</span><strong>${escapeHtml(d.resolutionNotes)}</strong></div>` : ''}
+      </div>
+      <div style="margin-top:14px">
+        <button type="button" class="btn primary" onclick="document.getElementById('modal').close(); openBookingDetailPage(${d.bookingId}, 'disputes')">Xem toàn bộ chi tiết đơn thuê #BK-${d.bookingId} →</button>
       </div>
       <h4 style="margin:16px 0 8px 0">Nội dung khiếu nại</h4>
       <p style="background:var(--bg);padding:12px;border-radius:8px;font-size:14px;line-height:1.5">${escapeHtml(d.description)}</p>
