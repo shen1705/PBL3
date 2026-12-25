@@ -2,7 +2,7 @@ const sortSelect = document.getElementById('sortSelect');
 const carsGrid = document.getElementById('carsGrid');
 const searchParams = new URLSearchParams(window.location.search);
 const savedLocation = sessionStorage.getItem('azuCarSelectedLocation');
-const urlLocation = searchParams.get('location');
+const urlLocation = searchParams.get('location') || searchParams.get('city');
 const selectedPickup = searchParams.get('pickup');
 const selectedReturn = searchParams.get('return');
 const locationOptions = document.getElementById('locationOptions');
@@ -10,8 +10,8 @@ const countText = document.getElementById('carCountText');
 const noCarsMessage = document.getElementById('noCarsMessage');
 const sampleDataNote = document.getElementById('sampleDataNote');
 
-// default city
-let selectedLocation = savedLocation || urlLocation || document.getElementById('filterLocationText')?.textContent.trim() || 'TP. Đà Nẵng';
+// default city (URL param takes precedence over cached sessionStorage)
+let selectedLocation = urlLocation || savedLocation || document.getElementById('filterLocationText')?.textContent.trim() || 'TP. Đà Nẵng';
 const vehicleImagePlaceholder = window.AzuVehicleImages?.placeholder || 'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80';
 
 function resolveVehicleImage(car) {
@@ -933,8 +933,32 @@ const currentFilters = {
     delivery: false,
     deposit: false,
     brand: searchParams.get('brand') || 'all',
-    carType: searchParams.get('carType') || (searchParams.get('seats') === '7' ? '7-seats' : (searchParams.get('seats') === '4' ? '4-seats' : 'all'))
+    carType: searchParams.get('carType') || searchParams.get('type') || (searchParams.get('seats') === '7' ? '7-seats' : (searchParams.get('seats') === '4' ? '4-seats' : 'all'))
 };
+
+// Listen to Airbnb search bar apply / city / seats changes on /find
+window.addEventListener('azu:airbnb-search', (e) => {
+    const detail = e.detail || {};
+    if (detail.carType !== undefined) {
+        currentFilters.carType = detail.carType || 'all';
+        if (pillCarTypeText) {
+            if (currentFilters.carType === '7-seats') pillCarTypeText.textContent = '7 chỗ';
+            else if (currentFilters.carType === '4-seats') pillCarTypeText.textContent = '4 - 5 chỗ';
+            else if (currentFilters.carType === 'all') pillCarTypeText.textContent = 'Loại xe';
+        }
+        pillBtnCarType?.classList.toggle('active', currentFilters.carType !== 'all');
+        pillCarTypeMenu?.querySelectorAll('.pill-dropdown-item').forEach(i => {
+            i.classList.toggle('active', i.dataset.type === currentFilters.carType);
+        });
+    }
+    if (detail.city) {
+        selectedLocation = detail.city;
+        applyLocationFilter(detail.city);
+    } else {
+        applyAllFilters();
+    }
+    if (typeof updateFilterBadge === 'function') updateFilterBadge();
+});
 
 // sync url pills
 if (currentFilters.carType !== 'all' && pillCarTypeText) {
@@ -1502,7 +1526,7 @@ function updateCalendarTriggerSummary() {
 
     if (calSelectedStart && calSelectedEnd) {
         const days = Math.max(1, Math.round((calSelectedEnd.getTime() - calSelectedStart.getTime()) / 86400000) + 1);
-        summaryText.innerHTML = `<span style="color: #00a550; font-weight: 700;"><i class="fa-solid fa-calendar-check"></i> Đã chọn ${days} ngày thuê</span>`;
+        summaryText.innerHTML = `<span style="color: #00a550; font-weight: 700;">Đã chọn ${days} ngày thuê</span>`;
         datesText.textContent = `${formatVNShortDate(calSelectedStart)} - ${formatVNShortDate(calSelectedEnd)} (21:00)`;
     } else if (calSelectedStart) {
         summaryText.textContent = 'Đang chọn khoảng ngày thuê...';
@@ -1782,15 +1806,8 @@ function openCarPopup(car) {
     if (selfBadge) selfBadge.style.display = isMyCar ? 'inline-flex' : 'none';
 
     const btnRent = document.getElementById('btnRentCarSubmit');
-    const btnOwnerManage = document.getElementById('btnOwnerManageCar');
-    if (btnRent && btnOwnerManage) {
-        if (isMyCar) {
-            btnRent.style.display = 'none';
-            btnOwnerManage.style.display = 'flex';
-        } else {
-            btnRent.style.display = 'block';
-            btnOwnerManage.style.display = 'none';
-        }
+    if (btnRent) {
+        btnRent.style.display = isMyCar ? 'none' : 'block';
     }
     // load car detail api
     if (car.vehicleId) {
@@ -1822,8 +1839,9 @@ function openCarPopup(car) {
                             : `Chưa có đánh giá • ${t} chuyến`;
                     }
                     if (d.description) {
+                        const cleanDesc = d.description.replace(/<!--AZU_POLICY:.*?-->/g, '').trim();
                         const descEl = document.getElementById('popupCarDescription');
-                        if (descEl) descEl.innerHTML = `<p>${d.description.replace(/\n/g, '<br>')}</p>`;
+                        if (descEl && cleanDesc) descEl.innerHTML = `<p>${cleanDesc.replace(/\n/g, '<br>')}</p>`;
                     }
                     if (d.location || d.city) {
                         const hostLocEl = document.getElementById('bookHostLocation');
@@ -1834,14 +1852,8 @@ function openCarPopup(car) {
                     const uid = sessionStorage.getItem('azuCarUserId');
                     const isOwnerOfCar = Boolean(uid && d.ownerId && uid === d.ownerId);
                     if (selfBadge) selfBadge.style.display = isOwnerOfCar ? 'inline-flex' : 'none';
-                    if (btnRent && btnOwnerManage) {
-                        if (isOwnerOfCar) {
-                            btnRent.style.display = 'none';
-                            btnOwnerManage.style.display = 'flex';
-                        } else {
-                            btnRent.style.display = 'block';
-                            btnOwnerManage.style.display = 'none';
-                        }
+                    if (btnRent) {
+                        btnRent.style.display = isOwnerOfCar ? 'none' : 'block';
                     }
 
                     if (d) {
@@ -2578,11 +2590,9 @@ window.addEventListener('azu:auth-changed', (e) => {
         const isMyCar = myUserId && currentPopupCar.ownerId && String(myUserId) === String(currentPopupCar.ownerId);
         const selfBadge = document.getElementById('popupOwnerSelfBadge');
         const btnRent = document.getElementById('btnRentCarSubmit');
-        const btnOwnerManage = document.getElementById('btnOwnerManageCar');
         if (selfBadge) selfBadge.style.display = isMyCar ? 'inline-flex' : 'none';
-        if (btnRent && btnOwnerManage) {
+        if (btnRent) {
             btnRent.style.display = isMyCar ? 'none' : 'flex';
-            btnOwnerManage.style.display = isMyCar ? 'flex' : 'none';
         }
     }
 });

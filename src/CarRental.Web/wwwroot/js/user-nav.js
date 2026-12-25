@@ -9,7 +9,26 @@
         initUserDropdowns();
         initNotificationCenter();
         initUserModals();
+        syncHeaderNavActive();
     });
+
+    window.addEventListener('hashchange', syncHeaderNavActive);
+
+    function syncHeaderNavActive() {
+        const path = window.location.pathname.toLowerCase();
+        const hash = (window.location.hash || '').toLowerCase();
+        const tripsLink = document.getElementById('trips-nav-link');
+        const ownerLink = document.getElementById('owner-nav-link');
+        if (path === '/account' || path === '/account/') {
+            const isTripsHash = hash === '#trips' || hash === '#favorites' || hash === '#orders';
+            if (tripsLink) tripsLink.classList.toggle('active', isTripsHash);
+        } else if (path.startsWith('/booking')) {
+            const fromOwner = new URLSearchParams(window.location.search).get('from') === 'owner';
+            if (ownerLink) ownerLink.classList.toggle('active', fromOwner);
+            if (tripsLink) tripsLink.classList.toggle('active', !fromOwner);
+        }
+    }
+    window.syncHeaderNavActive = syncHeaderNavActive;
 
     /* ==========================================================================
        1. User Profile & Notification Dropdowns
@@ -145,6 +164,13 @@
 
                     closeAllDropdowns();
                     let targetUrl = actionUrl;
+                    try {
+                        const parsed = new URL(targetUrl, window.location.origin);
+                        const bid = parsed.searchParams.get('bookingId') || parsed.searchParams.get('id');
+                        if (bid && parsed.pathname.toLowerCase().startsWith('/account')) {
+                            targetUrl = `/booking/${encodeURIComponent(bid)}`;
+                        }
+                    } catch { /* ignore */ }
                     if (targetUrl.includes('/become-owner#quan-ly-chuyen') || targetUrl.includes('/owner#quan-ly-chuyen')) {
                         targetUrl = '/owner#quan-ly-chuyen-content';
                     } else if (targetUrl === '/become-owner' || targetUrl === '/owner') {

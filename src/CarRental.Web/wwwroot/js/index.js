@@ -93,7 +93,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
         sessionStorage.setItem('azuCarDisplayName', displayName);
         sessionStorage.setItem('azuCarFullName', displayName);
-        sessionStorage.removeItem('azuCarReturnTo'); // Luôn xóa returnTo để sau khi đăng nhập luôn ở trang index
+        const returnTo = sessionStorage.getItem('azuCarReturnTo');
+        sessionStorage.removeItem('azuCarReturnTo');
 
         // admin redirect
         const rolesRaw = sessionStorage.getItem('azuCarRoles');
@@ -101,6 +102,11 @@ document.addEventListener('DOMContentLoaded', function() {
         try { userRoles = rolesRaw ? JSON.parse(rolesRaw) : []; } catch (e) {}
         if (userRoles.includes('Admin') || userRoles.includes('Staff')) {
             window.location.assign('/admin/users.html');
+            return;
+        }
+
+        if (returnTo && returnTo.startsWith('/')) {
+            window.location.assign(returnTo);
             return;
         }
 
@@ -144,11 +150,13 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
-    // require login for owner/trips
-    document.querySelectorAll('a[href="become-owner.html"]').forEach(link => {
+    // require login when starting car registration (allow viewing /become-owner as guest)
+    document.querySelectorAll('a[href^="/carregistermode"]').forEach(link => {
         link.addEventListener('click', function(e) {
             if (!window.AzuStore.isLoggedIn()) {
                 e.preventDefault();
+                const targetHref = link.getAttribute('href') || '/carregistermode?start=true';
+                sessionStorage.setItem('azuCarReturnTo', targetHref);
                 if (loginModal) loginModal.classList.add('active');
             }
         });

@@ -1,7 +1,6 @@
-if (!window.AzuStore.isLoggedIn()) {
-
-    window.AzuStore.requireLogin('/become-owner');
-
+const isOwnerDashboardRoute = window.location.pathname.toLowerCase().startsWith('/owner');
+if (isOwnerDashboardRoute && !window.AzuStore.isLoggedIn()) {
+    window.AzuStore.requireLogin('/owner');
 }
 
 
@@ -139,6 +138,10 @@ let cachedOwnerCars = [];
 
 
 async function loadOwnerCars() {
+    if (!window.AzuStore?.isLoggedIn()) {
+        cachedOwnerCars = [];
+        return;
+    }
 
     try {
 
@@ -288,7 +291,11 @@ function renderOwnerCars() {
         card.className = 'owner-car-card';
         card.addEventListener('click', () => {
             const vId = car.vehicleId || car.id;
-            window.location.href = vId ? `/find?vehicleId=${vId}` : '/find';
+            if (vId) {
+                openOwnerVehicleDetail(vId);
+            } else {
+                window.location.href = '/find';
+            }
         });
 
         const leftGroup = document.createElement('div');
@@ -335,13 +342,9 @@ function renderOwnerCars() {
         title.style.fontSize = '15px';
         title.style.fontWeight = '700';
 
-        const titleLink = document.createElement('a');
-        titleLink.href = carPostUrl;
-        titleLink.target = '_blank';
+        const titleLink = document.createElement('span');
         titleLink.textContent = car.name;
-        titleLink.style.cssText = 'color: #1e293b; text-decoration: none; transition: color 0.2s ease; cursor: pointer;';
-        titleLink.addEventListener('mouseenter', () => { titleLink.style.color = '#2563eb'; });
-        titleLink.addEventListener('mouseleave', () => { titleLink.style.color = '#1e293b'; });
+        titleLink.style.cssText = 'color: #1e293b; font-weight: 700; cursor: pointer;';
 
         title.appendChild(titleLink);
         titleWrap.appendChild(title);
@@ -460,6 +463,518 @@ function renderOwnerCars() {
 
 }
 
+async function openOwnerVehicleDetail(vehicleId) {
+    const detailEl = document.getElementById('owner-vehicle-detail-view');
+    const headingEl = document.querySelector('#danh-sach-xe-content .section-page-heading');
+    if (!detailEl) return;
+
+    if (vehicleList) vehicleList.hidden = true;
+    if (emptyState) emptyState.hidden = true;
+    if (headingEl) headingEl.hidden = true;
+    detailEl.hidden = false;
+    detailEl.innerHTML = '<div class="soft-card-box" style="text-align:center;color:#64748b;padding:36px;"><i class="fa-solid fa-spinner fa-spin" style="margin-right:8px;"></i>Đang tải thông tin xe...</div>';
+
+    try {
+        const res = await fetch(`/api/vehicles/${encodeURIComponent(vehicleId)}`);
+        const json = await res.json();
+        if (!res.ok || !json?.isSuccess || !json.data) {
+            throw new Error(json?.message || 'Không thể tải thông tin xe.');
+        }
+        renderOwnerVehicleDetail(json.data, false);
+    } catch (err) {
+        detailEl.innerHTML = `
+            <div style="margin-bottom:14px;"><button type="button" class="flat-field-action" id="backToOwnerCarsBtn"><i class="fa-solid fa-arrow-left"></i> Quay lại Danh sách xe</button></div>
+            <div class="soft-card-box" style="color:#dc2626;">${err.message || 'Không thể tải thông tin xe.'}</div>
+        `;
+        detailEl.querySelector('#backToOwnerCarsBtn')?.addEventListener('click', closeOwnerVehicleDetail);
+    }
+}
+
+function closeOwnerVehicleDetail() {
+    const detailEl = document.getElementById('owner-vehicle-detail-view');
+    const headingEl = document.querySelector('#danh-sach-xe-content .section-page-heading');
+    if (detailEl) {
+        detailEl.hidden = true;
+        detailEl.innerHTML = '';
+    }
+    if (headingEl) headingEl.hidden = false;
+    renderOwnerCars();
+}
+
+function parseOwnerCarPolicy(rawDesc) {
+    let meta = {};
+    let cleanDesc = String(rawDesc || '');
+    const m = cleanDesc.match(/<!--AZU_POLICY:(.*?)-->/);
+    if (m) {
+        try { meta = JSON.parse(m[1]) || {}; } catch (_) {}
+        cleanDesc = cleanDesc.replace(/<!--AZU_POLICY:.*?-->/g, '').trim();
+    }
+    const fees = meta.extraFees || {};
+    return {
+        cleanDesc,
+        meta,
+        limitKm: Number(fees.limitKm || 300),
+        limitFee: Number(fees.limitFee || fees.feeLimit || 5000),
+        overtimeFee: Number(fees.overtimeFee || fees.feeOvertime || 100000),
+        cleanFee: Number(fees.cleanFee || fees.feeClean || 100000),
+        deodorFee: Number(fees.deodorFee || fees.feeDeodor || 300000),
+        collateralText: meta.collateral?.text || 'Không yêu cầu khách thuê thế chấp Tiền mặt hoặc Xe máy.',
+        collateralType: meta.collateral?.type || 'none',
+        terms: Array.isArray(meta.terms) && meta.terms.length > 0
+            ? meta.terms
+            : [
+                'Sử dụng xe đúng mục đích di chuyển an toàn.',
+                'Không sử dụng xe vào mục đích phi pháp, vi phạm pháp luật.',
+                'Không hút thuốc, nhả kẹo cao su, xả rác bừa bãi trong xe.'
+            ]
+    };
+}
+
+let ownerDetailCalOffset = 0;
+let ownerDetailBlockStart = '';
+let ownerDetailBlockEnd = '';
+
+function renderOwnerVehicleDetail(car, isEditing) {
+    const detailEl = document.getElementById('owner-vehicle-detail-view');
+    if (!detailEl) return;
+
+    const vId = car.vehicleId || car.id;
+    const carName = car.name || `${car.brand || ''} ${car.model || ''} ${car.year || ''}`.trim();
+    const fallbackImg = window.AzuVehicleImages?.resolve(carName, car.coverImageUrl) || 'https://vinfasthanoi247.com/wp-content/uploads/2025/03/e96dddcc-ac5e-4c84-ac0a-e3bbd9950979-800x600-1.jpeg';
+    const galleryImgs = (Array.isArray(car.images) && car.images.length > 0)
+        ? car.images.map(i => i.imagePath || i.imageUrl).filter(Boolean)
+        : [car.coverImageUrl || fallbackImg];
+    if (galleryImgs.length === 0) galleryImgs.push(fallbackImg);
+    while (galleryImgs.length < 3) galleryImgs.push(galleryImgs[0]);
+
+    const esc = (s) => String(s ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+    const locFull = [car.location, car.district, car.city].filter(Boolean).join(', ') || 'Chưa cập nhật';
+    const priceNum = Number(car.pricePerDay || 0);
+    const parsed = parseOwnerCarPolicy(car.description);
+    const bookedRanges = Array.isArray(car.bookedRanges) ? car.bookedRanges : [];
+    const blockedRanges = Array.isArray(car.blockedRanges) ? car.blockedRanges : [];
+
+    const pad = (n) => String(n).padStart(2, '0');
+    const toIso = (y, m, d) => `${y}-${pad(m)}-${pad(d)}`;
+    const today = new Date();
+    if (!ownerDetailBlockStart) {
+        const d1 = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+        const d2 = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 3);
+        ownerDetailBlockStart = toIso(d1.getFullYear(), d1.getMonth() + 1, d1.getDate());
+        ownerDetailBlockEnd = toIso(d2.getFullYear(), d2.getMonth() + 1, d2.getDate());
+    }
+
+    function dayInRanges(isoDate, ranges) {
+        const t = new Date(`${isoDate}T12:00:00`).getTime();
+        return ranges.some(r => {
+            const s = new Date(r.startDate); s.setHours(0, 0, 0, 0);
+            const e = new Date(r.endDate); e.setHours(23, 59, 59, 999);
+            return t >= s.getTime() && t <= e.getTime();
+        });
+    }
+
+    function buildMonthHtml(year, monthIndex, showPrev, showNext) {
+        const monthNum = monthIndex + 1;
+        const firstDay = new Date(year, monthIndex, 1).getDay();
+        const startOffset = (firstDay + 6) % 7;
+        const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+        const weekdays = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+        const cells = [];
+        for (let i = 0; i < startOffset; i++) cells.push('<span class="cal-day is-empty"></span>');
+        for (let d = 1; d <= daysInMonth; d++) {
+            const iso = toIso(year, monthNum, d);
+            const isBooked = dayInRanges(iso, bookedRanges);
+            const isBlocked = dayInRanges(iso, blockedRanges);
+            let cls = 'cal-day';
+            if (isBooked) cls += ' is-booked';
+            else if (isBlocked) cls += ' is-blocked';
+            if (ownerDetailBlockStart && ownerDetailBlockEnd) {
+                if (iso === ownerDetailBlockStart || iso === ownerDetailBlockEnd) cls += ' is-edge';
+                else if (iso > ownerDetailBlockStart && iso < ownerDetailBlockEnd) cls += ' is-in-range';
+            }
+            cells.push(`<button type="button" class="${cls}" data-owner-cal-iso="${iso}" ${isBooked ? 'disabled title="Đã có khách đặt"' : ''}>${d}</button>`);
+        }
+        return `
+            <div>
+                <div class="cal-month-head">
+                    ${showPrev ? '<button type="button" class="cal-nav-btn" data-owner-cal-shift="-1"><i class="fa-solid fa-chevron-left"></i></button>' : '<span style="width:30px;"></span>'}
+                    <div class="cal-month-title" style="margin-bottom:0;">Tháng ${monthNum}, ${year}</div>
+                    ${showNext ? '<button type="button" class="cal-nav-btn" data-owner-cal-shift="1"><i class="fa-solid fa-chevron-right"></i></button>' : '<span style="width:30px;"></span>'}
+                </div>
+                <div class="cal-weekdays">${weekdays.map(w => `<span>${w}</span>`).join('')}</div>
+                <div class="cal-days-grid">${cells.join('')}</div>
+            </div>
+        `;
+    }
+
+    const baseMonth = new Date(today.getFullYear(), today.getMonth() + ownerDetailCalOffset, 1);
+    const nextMonth = new Date(today.getFullYear(), today.getMonth() + ownerDetailCalOffset + 1, 1);
+    const twoMonthHtml = `<div class="cal-two-months">${buildMonthHtml(baseMonth.getFullYear(), baseMonth.getMonth(), true, false)}${buildMonthHtml(nextMonth.getFullYear(), nextMonth.getMonth(), false, true)}</div>`;
+
+    const ratingText = (typeof car.rating === 'number' && car.rating > 0) ? car.rating.toFixed(1) : 'Mới';
+    const tripsCount = car.totalTrips || 0;
+    const fuelLabel = /electric|điện/i.test(car.fuelType || '') ? 'Điện' : (/diesel|dầu/i.test(car.fuelType || '') ? 'Dầu' : 'Xăng');
+    const transLabel = /manual|sàn/i.test(car.transmission || '') ? 'Số sàn' : 'Số tự động';
+
+    const blockedListHtml = blockedRanges.length === 0
+        ? '<p style="font-size:13px;color:#94a3b8;margin:4px 0 0;">Chưa có lịch khóa bận nào.</p>'
+        : blockedRanges.map(b => {
+            const sStr = new Date(b.startDate).toLocaleDateString('vi-VN');
+            const eStr = new Date(b.endDate).toLocaleDateString('vi-VN');
+            return `
+                <div class="flat-field-row" style="padding:14px 0;">
+                    <div>
+                        <div class="flat-field-label">${esc(sStr)} – ${esc(eStr)}</div>
+                        <div class="flat-field-value">Lý do: ${esc(b.reason || 'Chủ xe bận')}</div>
+                    </div>
+                    <button type="button" class="flat-field-action" data-unblock-id="${esc(b.id)}" style="color:var(--danger);">Mở khóa</button>
+                </div>
+            `;
+        }).join('');
+
+    detailEl.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:12px;">
+            <button type="button" class="flat-field-action" id="backToOwnerCarsBtn"><i class="fa-solid fa-arrow-left" style="margin-right:6px;"></i>Quay lại Danh sách xe</button>
+            <div style="display:flex;gap:10px;align-items:center;">
+                <a href="/find?vehicleId=${vId}" target="_blank" class="btn-add-card" style="border-radius:8px;text-decoration:none;">Xem bài đăng</a>
+                <button type="button" class="${isEditing ? 'soft-btn-primary' : 'btn-add-card'}" id="toggleOwnerEditBtn" style="border-radius:8px;${isEditing ? 'height:38px;padding:0 16px;font-size:13px;' : ''}">
+                    ${isEditing ? 'Lưu thay đổi' : 'Chỉnh sửa bài đăng'}
+                </button>
+                ${isEditing ? '<button type="button" class="flat-field-action" id="cancelOwnerEditBtn">Hủy</button>' : ''}
+            </div>
+        </div>
+
+        ${isEditing ? `
+            <div style="background:#fff8e9;border:1px solid #fde68a;border-radius:10px;padding:12px 16px;margin-bottom:16px;font-size:13px;color:#92400e;">
+                <strong>Chế độ chỉnh sửa bài đăng đang BẬT:</strong> Bạn có thể chỉnh trực tiếp <strong>Đơn giá, Mô tả, Phụ phí, Thế chấp, Điều khoản, Vị trí</strong> (thông số đăng kiểm cố định).
+            </div>
+        ` : ''}
+
+        <div class="soft-card-box" style="margin-bottom:18px;padding:28px;">
+            <div class="owner-gallery-grid">
+                <div class="owner-gallery-main">
+                    <img id="ownerDetailMainImg" src="${esc(galleryImgs[0])}" alt="${esc(carName)}">
+                </div>
+                <div class="owner-gallery-thumbs">
+                    ${galleryImgs.slice(0, 3).map((src, idx) => `
+                        <div class="owner-gallery-thumb" data-owner-thumb="${esc(src)}">
+                            <img src="${esc(src)}" alt="Góc chụp ${idx + 1}">
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;padding-bottom:18px;border-bottom:1px solid #ebebeb;">
+                <div>
+                    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px;">
+                        <h1 style="font-size:24px;font-weight:800;color:#1c2635;margin:0;">${esc(carName)}</h1>
+                        ${car.licensePlate ? `<span class="plate-badge">${esc(car.licensePlate)}</span>` : ''}
+                    </div>
+                    <p style="font-size:13.5px;color:#64748b;margin:0;">
+                        ${esc(ratingText)} sao • ${tripsCount} chuyến • ${esc(car.city || 'TP. Đà Nẵng')}
+                    </p>
+                </div>
+                <div style="text-align:right;">
+                    ${isEditing ? `
+                        <label style="display:block;font-size:12px;font-weight:600;color:#717171;margin-bottom:4px;">Đơn giá thuê / ngày (đ)</label>
+                        <input type="number" id="ownerEditPrice" class="soft-input" min="100000" max="100000000" step="50000" value="${priceNum}" style="width:190px;height:38px;padding-right:12px;font-weight:700;">
+                    ` : `
+                        <div style="font-size:24px;font-weight:800;color:#008641;">${priceNum.toLocaleString('vi-VN')}đ <span style="font-size:13px;font-weight:500;color:#64748b;">/ ngày</span></div>
+                    `}
+                </div>
+            </div>
+
+            <!-- Đặc điểm -->
+            <div class="owner-detail-section">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                    <h2 class="owner-detail-subheading" style="margin:0;">Đặc điểm</h2>
+                    ${isEditing ? '<small style="color:#94a3b8;">Thông số cố định theo đăng kiểm</small>' : ''}
+                </div>
+                <div class="owner-specs-grid">
+                    <div class="owner-spec-card"><span class="owner-spec-label">Nhiên liệu</span><strong class="owner-spec-value">${esc(fuelLabel)}</strong></div>
+                    <div class="owner-spec-card"><span class="owner-spec-label">Số chỗ</span><strong class="owner-spec-value">${car.seats || 5} chỗ</strong></div>
+                    <div class="owner-spec-card"><span class="owner-spec-label">Truyền động</span><strong class="owner-spec-value">${esc(transLabel)}</strong></div>
+                    <div class="owner-spec-card"><span class="owner-spec-label">Năm sản xuất</span><strong class="owner-spec-value">${esc(car.year || '—')}</strong></div>
+                </div>
+            </div>
+
+            <!-- Mô tả -->
+            <div class="owner-detail-section">
+                <h2 class="owner-detail-subheading">Mô tả</h2>
+                ${isEditing ? `
+                    <textarea id="ownerEditDescription" class="soft-input" rows="4" style="height:auto;padding:12px;width:100%;max-width:100%;line-height:1.55;">${esc(parsed.cleanDesc)}</textarea>
+                ` : `
+                    <div style="font-size:14px;color:#475569;white-space:pre-line;line-height:1.65;">${esc(parsed.cleanDesc || 'Chưa có mô tả chi tiết.')}</div>
+                `}
+            </div>
+
+            <!-- Phụ phí phát sinh -->
+            <div class="owner-detail-section">
+                <h2 class="owner-detail-subheading">Phụ phí phát sinh</h2>
+                ${isEditing ? `
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                        <div><label style="font-size:12px;color:#717171;display:block;margin-bottom:4px;">Phí vượt giới hạn km (đ/km)</label><input type="number" id="ownerEditFeeLimit" class="soft-input" step="500" value="${parsed.limitFee}" style="padding-right:12px;"></div>
+                        <div><label style="font-size:12px;color:#717171;display:block;margin-bottom:4px;">Phí quá giờ (đ/giờ)</label><input type="number" id="ownerEditFeeOvertime" class="soft-input" step="10000" value="${parsed.overtimeFee}" style="padding-right:12px;"></div>
+                        <div><label style="font-size:12px;color:#717171;display:block;margin-bottom:4px;">Phí vệ sinh (đ)</label><input type="number" id="ownerEditFeeClean" class="soft-input" step="10000" value="${parsed.cleanFee}" style="padding-right:12px;"></div>
+                        <div><label style="font-size:12px;color:#717171;display:block;margin-bottom:4px;">Phí khử mùi (đ)</label><input type="number" id="ownerEditFeeDeodor" class="soft-input" step="50000" value="${parsed.deodorFee}" style="padding-right:12px;"></div>
+                    </div>
+                ` : `
+                    <p style="font-size:14px;color:#475569;margin:0;">
+                        Vượt km: ${parsed.limitFee.toLocaleString('vi-VN')}đ/km • Quá giờ: ${parsed.overtimeFee.toLocaleString('vi-VN')}đ/giờ • Vệ sinh: ${parsed.cleanFee.toLocaleString('vi-VN')}đ • Khử mùi: ${parsed.deodorFee.toLocaleString('vi-VN')}đ
+                    </p>
+                `}
+            </div>
+
+            <!-- Tài sản thế chấp -->
+            <div class="owner-detail-section">
+                <h2 class="owner-detail-subheading">Tài sản thế chấp</h2>
+                ${isEditing ? `
+                    <select id="ownerEditCollateral" class="soft-input" style="max-width:480px;padding-right:12px;">
+                        <option value="none" ${parsed.collateralType === 'none' ? 'selected' : ''}>Không yêu cầu khách thuê thế chấp Tiền mặt hoặc Xe máy.</option>
+                        <option value="bike_or_cash" ${parsed.collateralType === 'bike_or_cash' ? 'selected' : ''}>Yêu cầu thế chấp: Xe máy (kèm cà vẹt gốc) hoặc Tiền mặt 15 triệu.</option>
+                        <option value="cash_only" ${parsed.collateralType === 'cash_only' ? 'selected' : ''}>Yêu cầu thế chấp Tiền mặt ký quỹ 15 triệu.</option>
+                    </select>
+                ` : `
+                    <p style="font-size:14px;color:#475569;margin:0;">${esc(parsed.collateralText)}</p>
+                `}
+            </div>
+
+            <!-- Điều khoản riêng -->
+            <div class="owner-detail-section">
+                <h2 class="owner-detail-subheading">Điều khoản riêng của xe</h2>
+                ${isEditing ? `
+                    <textarea id="ownerEditTerms" class="soft-input" rows="4" style="height:auto;padding:12px;width:100%;max-width:100%;line-height:1.55;" placeholder="Mỗi dòng một điều khoản...">${esc(parsed.terms.join('\n'))}</textarea>
+                ` : `
+                    <ul style="margin:0;padding-left:18px;font-size:14px;color:#475569;line-height:1.65;">
+                        ${parsed.terms.map(t => `<li>${esc(t)}</li>`).join('')}
+                    </ul>
+                `}
+            </div>
+
+            <!-- Vị trí xe -->
+            <div class="owner-detail-section">
+                <h2 class="owner-detail-subheading">Vị trí xe</h2>
+                ${isEditing ? `
+                    <div style="display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:10px;">
+                        <input type="text" id="ownerEditCity" class="soft-input" value="${esc(car.city || '')}" placeholder="Tỉnh / Thành phố" style="padding-right:12px;">
+                        <input type="text" id="ownerEditDistrict" class="soft-input" value="${esc(car.district || '')}" placeholder="Quận / Huyện" style="padding-right:12px;">
+                        <input type="text" id="ownerEditLocation" class="soft-input" value="${esc(car.location || '')}" placeholder="Địa chỉ chi tiết" style="padding-right:12px;">
+                    </div>
+                ` : `
+                    <p style="font-size:14px;color:#1c2635;font-weight:600;margin:0;">${esc(locFull)}</p>
+                `}
+            </div>
+
+            <p id="ownerEditFeedback" style="font-size:13px;color:#dc2626;margin:12px 0 0;"></p>
+        </div>
+
+        <!-- Lịch xe & Khóa ngày bận (tích hợp trực tiếp theo demo-ui + API) -->
+        <div class="soft-card-box" style="padding:28px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
+                <h3 style="font-size:16px;font-weight:700;margin:0;">Lịch xe &amp; Khóa ngày bận</h3>
+                <div class="cal-legend" style="margin-bottom:0;">
+                    <span><i class="cal-legend-dot" style="background:#ffffff;border:1px solid #cbd5e1;"></i>Còn trống</span>
+                    <span><i class="cal-legend-dot" style="background:#e2e8f0;border:1px solid #cbd5e1;"></i>Đã có khách đặt</span>
+                    <span><i class="cal-legend-dot" style="background:#fff8e9;border:1px solid #fde68a;"></i>Chủ xe khóa bận</span>
+                </div>
+            </div>
+
+            <div style="margin-bottom:20px;padding:16px;border:1px solid #ebebeb;border-radius:10px;">
+                ${twoMonthHtml}
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr 1.3fr auto;gap:12px;align-items:end;margin-bottom:14px;">
+                <div>
+                    <label style="display:block;font-size:12px;font-weight:600;color:#717171;margin-bottom:6px;">Từ ngày</label>
+                    <input type="date" id="ownerBlockStartInput" class="soft-input" value="${esc(ownerDetailBlockStart)}" style="padding-right:12px;">
+                </div>
+                <div>
+                    <label style="display:block;font-size:12px;font-weight:600;color:#717171;margin-bottom:6px;">Đến ngày</label>
+                    <input type="date" id="ownerBlockEndInput" class="soft-input" value="${esc(ownerDetailBlockEnd)}" style="padding-right:12px;">
+                </div>
+                <div>
+                    <label style="display:block;font-size:12px;font-weight:600;color:#717171;margin-bottom:6px;">Lý do</label>
+                    <input type="text" id="ownerBlockReasonInput" class="soft-input" placeholder="VD: Bảo dưỡng định kỳ" value="Bảo dưỡng định kỳ" style="padding-right:12px;">
+                </div>
+                <button type="button" id="btnOwnerDetailBlock" class="soft-btn-primary" style="height:44px;">Khóa lịch</button>
+            </div>
+            <p id="ownerCalFeedback" style="font-size:13px;color:#dc2626;margin:0 0 12px;"></p>
+
+            <div class="flat-field-list">
+                ${blockedListHtml}
+            </div>
+        </div>
+    `;
+
+    // Gallery thumbnail switcher
+    detailEl.querySelectorAll('[data-owner-thumb]').forEach(thumb => {
+        thumb.addEventListener('click', () => {
+            const mainImg = detailEl.querySelector('#ownerDetailMainImg');
+            if (mainImg) mainImg.src = thumb.dataset.ownerThumb;
+        });
+    });
+
+    detailEl.querySelector('#backToOwnerCarsBtn')?.addEventListener('click', closeOwnerVehicleDetail);
+    detailEl.querySelector('#cancelOwnerEditBtn')?.addEventListener('click', () => renderOwnerVehicleDetail(car, false));
+
+    // Calendar month shift
+    detailEl.querySelectorAll('[data-owner-cal-shift]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            ownerDetailCalOffset += Number(btn.dataset.ownerCalShift || 0);
+            renderOwnerVehicleDetail(car, isEditing);
+        });
+    });
+
+    // Calendar date click -> syncs 2-way with Từ ngày / Đến ngày
+    detailEl.querySelectorAll('[data-owner-cal-iso]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const iso = btn.dataset.ownerCalIso;
+            if (!ownerDetailBlockStart || (ownerDetailBlockStart && ownerDetailBlockEnd && ownerDetailBlockStart !== ownerDetailBlockEnd) || iso < ownerDetailBlockStart) {
+                ownerDetailBlockStart = iso;
+                ownerDetailBlockEnd = iso;
+            } else {
+                ownerDetailBlockEnd = iso;
+            }
+            renderOwnerVehicleDetail(car, isEditing);
+        });
+    });
+
+    // Date input change -> sync calendar highlight
+    detailEl.querySelector('#ownerBlockStartInput')?.addEventListener('change', (e) => {
+        ownerDetailBlockStart = e.target.value;
+        if (ownerDetailBlockEnd && ownerDetailBlockStart > ownerDetailBlockEnd) ownerDetailBlockEnd = ownerDetailBlockStart;
+        renderOwnerVehicleDetail(car, isEditing);
+    });
+    detailEl.querySelector('#ownerBlockEndInput')?.addEventListener('change', (e) => {
+        ownerDetailBlockEnd = e.target.value;
+        renderOwnerVehicleDetail(car, isEditing);
+    });
+
+    // Block schedule API: POST /api/vehicles/{id}/unavailabilities
+    detailEl.querySelector('#btnOwnerDetailBlock')?.addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        const fb = detailEl.querySelector('#ownerCalFeedback');
+        const startDate = detailEl.querySelector('#ownerBlockStartInput')?.value;
+        const endDate = detailEl.querySelector('#ownerBlockEndInput')?.value;
+        const reason = detailEl.querySelector('#ownerBlockReasonInput')?.value.trim() || 'Chủ xe bận';
+
+        if (fb) fb.textContent = '';
+        if (!startDate || !endDate) {
+            if (fb) fb.textContent = 'Vui lòng chọn ngày bắt đầu và ngày kết thúc.';
+            return;
+        }
+        if (endDate < startDate) {
+            if (fb) fb.textContent = 'Ngày kết thúc không được trước ngày bắt đầu.';
+            return;
+        }
+
+        btn.disabled = true;
+        try {
+            const resp = await fetch(`/api/vehicles/${encodeURIComponent(vId)}/unavailabilities`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    startDate: `${startDate}T00:00:00`,
+                    endDate: `${endDate}T23:59:59`,
+                    reason
+                })
+            });
+            const resData = await resp.json();
+            if (!resp.ok || !resData?.isSuccess) {
+                if (fb) fb.textContent = resData?.message || 'Không thể khóa lịch.';
+                btn.disabled = false;
+                return;
+            }
+            await openOwnerVehicleDetail(vId);
+        } catch {
+            if (fb) fb.textContent = 'Lỗi kết nối máy chủ.';
+            btn.disabled = false;
+        }
+    });
+
+    // Unblock schedule API: DELETE /api/vehicles/unavailabilities/{id}
+    detailEl.querySelectorAll('[data-unblock-id]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            const blockId = btn.dataset.unblockId;
+            if (!blockId || !confirm('Bạn có chắc muốn mở khóa khoảng lịch này?')) return;
+            btn.disabled = true;
+            try {
+                const delResp = await fetch(`/api/vehicles/unavailabilities/${encodeURIComponent(blockId)}`, { method: 'DELETE' });
+                const delData = await delResp.json();
+                if (!delResp.ok || !delData?.isSuccess) {
+                    alert(delData?.message || 'Không thể mở khóa lịch.');
+                    btn.disabled = false;
+                    return;
+                }
+                await openOwnerVehicleDetail(vId);
+            } catch {
+                alert('Lỗi kết nối máy chủ.');
+                btn.disabled = false;
+            }
+        });
+    });
+
+    // Save listing edits API: PUT /api/vehicles/{id}
+    detailEl.querySelector('#toggleOwnerEditBtn')?.addEventListener('click', async (e) => {
+        if (!isEditing) {
+            renderOwnerVehicleDetail(car, true);
+            return;
+        }
+        const btn = e.currentTarget;
+        const fb = detailEl.querySelector('#ownerEditFeedback');
+        const colSelect = detailEl.querySelector('#ownerEditCollateral');
+        const colType = colSelect?.value || parsed.collateralType;
+        const colText = colSelect?.options?.[colSelect.selectedIndex]?.text || parsed.collateralText;
+        const termsRaw = detailEl.querySelector('#ownerEditTerms')?.value || '';
+        const termsList = termsRaw.split('\n').map(s => s.trim()).filter(Boolean);
+
+        const nextMeta = {
+            ...parsed.meta,
+            collateral: { type: colType, text: colText },
+            terms: termsList,
+            extraFees: {
+                limitKm: parsed.limitKm,
+                limitFee: Number(detailEl.querySelector('#ownerEditFeeLimit')?.value || parsed.limitFee),
+                overtimeFee: Number(detailEl.querySelector('#ownerEditFeeOvertime')?.value || parsed.overtimeFee),
+                cleanFee: Number(detailEl.querySelector('#ownerEditFeeClean')?.value || parsed.cleanFee),
+                deodorFee: Number(detailEl.querySelector('#ownerEditFeeDeodor')?.value || parsed.deodorFee)
+            }
+        };
+
+        const descBody = (detailEl.querySelector('#ownerEditDescription')?.value || '').trim();
+        const packedDescription = `${descBody}\n<!--AZU_POLICY:${JSON.stringify(nextMeta)}-->`.trim();
+
+        const payload = {
+            pricePerDay: Number(detailEl.querySelector('#ownerEditPrice')?.value || priceNum),
+            city: detailEl.querySelector('#ownerEditCity')?.value.trim() || car.city,
+            district: detailEl.querySelector('#ownerEditDistrict')?.value.trim() || car.district,
+            location: detailEl.querySelector('#ownerEditLocation')?.value.trim() || car.location,
+            description: packedDescription
+        };
+
+        btn.disabled = true;
+        if (fb) fb.textContent = '';
+        try {
+            const resp = await fetch(`/api/vehicles/${encodeURIComponent(vId)}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const resData = await resp.json();
+            if (!resp.ok || !resData?.isSuccess) {
+                if (fb) fb.textContent = resData?.message || 'Không thể cập nhật bài đăng.';
+                btn.disabled = false;
+                return;
+            }
+            await loadOwnerCars();
+            await openOwnerVehicleDetail(vId);
+        } catch {
+            if (fb) fb.textContent = 'Lỗi kết nối máy chủ.';
+            btn.disabled = false;
+        }
+    });
+}
+
 
 
 // filter menu
@@ -545,15 +1060,18 @@ document.querySelectorAll('.vehicle-tab:not(.owner-trip-tab)').forEach(tab => {
 
 
 document.querySelectorAll('.register-trigger').forEach(button => {
-
     button.addEventListener('click', (e) => {
-
         e.preventDefault();
-
-        window.location.href = '/carregistermode';
-
+        if (!window.AzuStore?.isLoggedIn()) {
+            sessionStorage.setItem('azuCarReturnTo', '/carregistermode?start=true');
+            const loginModal = document.getElementById('loginModal');
+            if (loginModal) {
+                loginModal.classList.add('active');
+                return;
+            }
+        }
+        window.location.href = '/carregistermode?start=true';
     });
-
 });
 
 
@@ -712,8 +1230,8 @@ function switchSection(targetId) {
     if (cleanId === 'cam-nang') resolvedId = 'cam-nang-content';
 
     if (cleanId === 'lich-xe' || cleanId === 'lich-xe-content') {
-        resolvedId = 'lich-xe-content';
-        if (isOwner) populateCalendarVehicleSelect();
+        resolvedId = 'danh-sach-xe-content';
+        if (isOwner) loadOwnerCars();
     }
 
     if (cleanId === 'danh-sach-xe') {
@@ -843,33 +1361,21 @@ document.querySelectorAll('.btn-back').forEach(btn => {
 
 
 // guide modal
-
 const processModal = document.getElementById('processModal');
-
 const decreeModal = document.getElementById('decreeModal');
 
-const openProcessBtn = document.getElementById('open-process-modal');
-
-const openDecreeBtn = document.getElementById('open-decree-modal');
-
-
-
-openProcessBtn?.addEventListener('click', (e) => {
-
-    e.preventDefault();
-
-    if (processModal) processModal.hidden = false;
-
+document.querySelectorAll('[data-open-modal="process"], #open-process-modal').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        if (processModal) processModal.hidden = false;
+    });
 });
 
-
-
-openDecreeBtn?.addEventListener('click', (e) => {
-
-    e.preventDefault();
-
-    if (decreeModal) decreeModal.hidden = false;
-
+document.querySelectorAll('[data-open-modal="decree"], #open-decree-modal').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        if (decreeModal) decreeModal.hidden = false;
+    });
 });
 
 
@@ -1695,6 +2201,39 @@ function getOwnerTripStatusBadge(status) {
     }
 }
 
+function filterOwnerBookingsByTab(allItems, status) {
+    if (!status || status === 'all') return allItems;
+    if (status === 'Cancelled' || status === 'Rejected') {
+        return allItems.filter(b => ['Cancelled', 'Rejected', 'Expired'].includes(b.status));
+    }
+    return allItems.filter(b => b.status === status);
+}
+
+function updateOwnerTripTabCounts(allItems) {
+    const counts = {
+        all: allItems.length,
+        Pending: allItems.filter(b => b.status === 'Pending').length,
+        Accepted: allItems.filter(b => b.status === 'Accepted').length,
+        Ongoing: allItems.filter(b => b.status === 'Ongoing').length,
+        Completed: allItems.filter(b => b.status === 'Completed').length,
+        Cancelled: allItems.filter(b => ['Cancelled', 'Rejected', 'Expired'].includes(b.status)).length
+    };
+    const labels = {
+        all: 'Tất cả',
+        Pending: 'Chờ duyệt',
+        Accepted: 'Đã duyệt',
+        Ongoing: 'Đang thuê',
+        Completed: 'Hoàn tất',
+        Cancelled: 'Đã từ chối'
+    };
+    document.querySelectorAll('.owner-trip-tab').forEach(tab => {
+        const key = tab.dataset.tripStatus || 'all';
+        if (labels[key] !== undefined) {
+            tab.textContent = `${labels[key]} (${counts[key] ?? 0})`;
+        }
+    });
+}
+
 async function loadOwnerTrips(status = currentOwnerTripStatus) {
     currentOwnerTripStatus = status;
     const listEl = document.getElementById('owner-trips-list');
@@ -1706,20 +2245,18 @@ async function loadOwnerTrips(status = currentOwnerTripStatus) {
     if (emptyEl) emptyEl.hidden = true;
 
     try {
-        const url = status && status !== 'all' 
-            ? `/api/bookings/owner-requests?status=${encodeURIComponent(status)}`
-            : `/api/bookings/owner-requests`;
-        const resp = await fetch(url);
+        const resp = await fetch('/api/bookings/owner-requests');
         if (!resp.ok) {
             listEl.innerHTML = '<div style="text-align: center; color: #ef4444; padding: 24px;">Vui lòng đăng nhập với tài khoản chủ xe để xem các chuyến đi.</div>';
             return;
         }
 
         const resData = await resp.json();
-        const items = resData?.data || [];
-        cachedOwnerBookings = items;
+        const allItems = resData?.data || [];
+        cachedOwnerBookings = allItems;
+        updateOwnerTripTabCounts(allItems);
         renderCalendar();
-        renderOwnerTrips(items);
+        renderOwnerTrips(filterOwnerBookingsByTab(allItems, currentOwnerTripStatus));
     } catch (e) {
         console.warn('Lỗi khi tải chuyến của chủ xe:', e);
         listEl.innerHTML = '<div style="text-align: center; color: #ef4444; padding: 24px;">Lỗi kết nối máy chủ khi tải danh sách chuyến đi.</div>';
@@ -2026,8 +2563,8 @@ async function loadOwnerRevenue() {
                     const netEarning = t.netEarning ?? t.netEarnings ?? 0;
 
                     tr.innerHTML = `
-                        <td style="padding: 10px 12px; font-weight: 600;"><a href="/booking/${t.bookingId}" class="booking-link" style="color: #2563eb; text-decoration: none; font-weight: 700;">#${t.bookingId}</a></td>
-                        <td style="padding: 10px 12px; color: #334155;"><a href="/booking/${t.bookingId}" class="booking-link" style="color: #1e293b; text-decoration: none; font-weight: 600;">${t.vehicleName}</a></td>
+                        <td style="padding: 10px 12px; font-weight: 600;"><a href="/booking/${t.bookingId}?from=owner" class="booking-link" style="color: #2563eb; text-decoration: none; font-weight: 700;">#${t.bookingId}</a></td>
+                        <td style="padding: 10px 12px; color: #334155;"><a href="/booking/${t.bookingId}?from=owner" class="booking-link" style="color: #1e293b; text-decoration: none; font-weight: 600;">${t.vehicleName}</a></td>
                         <td style="padding: 10px 12px; color: #334155;">${t.renterName}</td>
                         <td style="padding: 10px 12px; color: #64748b;">${startStr} - ${endStr} (${t.rentalDays} ngày)</td>
                         <td style="padding: 10px 12px; text-align: right; font-weight: 600; color: #0f172a;">${Number(total).toLocaleString('vi-VN')} đ</td>

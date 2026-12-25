@@ -17,8 +17,10 @@
     @{
     var reqPath = Context.Request.Path.Value?.ToLowerInvariant() ?? "";
     var isAboutPage = reqPath.StartsWith("/about");
-    var isOwnerPage = reqPath.StartsWith("/become-owner") || reqPath.StartsWith("/owner") || reqPath.StartsWith("/carregistermode");
-    var isTripsPage = reqPath.StartsWith("/mytrips") || reqPath.StartsWith("/account");
+    var isBookingPage = reqPath.StartsWith("/booking");
+    var isFromOwner = Context.Request.Query["from"].ToString().Equals("owner", StringComparison.OrdinalIgnoreCase);
+    var isOwnerPage = reqPath.StartsWith("/become-owner") || reqPath.StartsWith("/owner") || reqPath.StartsWith("/carregistermode") || (isBookingPage && isFromOwner);
+    var isTripsPage = reqPath.StartsWith("/mytrips") || (isBookingPage && !isFromOwner);
     var isSupportPage = reqPath.StartsWith("/support");
     var isFindPage = reqPath.StartsWith("/find");
 }
@@ -165,7 +167,10 @@
                 <h4>DỊCH VỤ</h4>
                 <ul>
                     <li><a href="/find">Thuê xe tự lái</a></li>
-                    <li><a href="/become-owner">Đăng ký chủ xe</a></li>
+                    @if (!User.IsInRole("Owner"))
+                    {
+                        <li><a href="/become-owner">Đăng ký chủ xe</a></li>
+                    }
                     <li><a href="/guide">Hướng dẫn đặt xe</a></li>
                     <li><a href="/support">Hỗ trợ khách hàng</a></li>
                 </ul>

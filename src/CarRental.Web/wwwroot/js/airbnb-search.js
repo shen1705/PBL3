@@ -2,12 +2,16 @@
     const bar = document.getElementById('airbnbSearchBar');
     if (!bar) return;
 
-    const STORAGE_KEY = 'azu_airbnb_search_v1';
+    const STORAGE_KEY = 'azu_airbnb_search_v2';
     const isFind = bar.dataset.isFind === 'true';
 
     const state = {
         city: 'TP. Đà Nẵng',
+        startYear: 2026,
+        startMonth: 12,
         startDay: 24,
+        endYear: 2026,
+        endMonth: 12,
         endDay: 26,
         timeStart: '09:00',
         timeEnd: '18:00',
@@ -21,11 +25,50 @@
         Object.assign(state, saved);
     } catch (_) {}
 
+    // Sync from URL params on /find so the bar always matches active query
+    if (isFind) {
+        const params = new URLSearchParams(window.location.search);
+        const urlCity = params.get('location') || params.get('city');
+        const urlType = params.get('carType') || params.get('type');
+        if (urlCity) state.city = urlCity;
+        if (urlType) {
+            state.carType = urlType;
+            if (urlType === '4-seats') state.seats = '4 - 5 chỗ';
+            else if (urlType === '7-seats') state.seats = '7 chỗ';
+            else state.seats = 'Tất cả số chỗ';
+        }
+    }
+
     function save() {
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            sessionStorage.setItem('azuCarSelectedLocation', state.city);
+        } catch (_) {}
     }
 
     function pad(n) { return String(n).padStart(2, '0'); }
+    function toStamp(y, m, d) { return y * 10000 + m * 100 + d; }
+
+    function getPickupText() {
+        return `${state.timeStart}, ${pad(state.startDay)}/${pad(state.startMonth)}/${state.startYear}`;
+    }
+
+    function getReturnText() {
+        return `${state.timeEnd}, ${pad(state.endDay)}/${pad(state.endMonth)}/${state.endYear}`;
+    }
+
+    function dispatchSearchApply() {
+        save();
+        window.dispatchEvent(new CustomEvent('azu:airbnb-search', {
+            detail: {
+                city: state.city,
+                carType: state.carType,
+                seats: state.seats,
+                pickup: getPickupText(),
+                return: getReturnText()
+            }
+        }));
+    }
 
     function syncDOM() {
         const cityEl = document.getElementById(isFind ? 'filterLocationText' : 'selectedLocationText');
@@ -33,15 +76,17 @@
 
         const dateSummary = document.getElementById('airbnbDateSummary');
         if (dateSummary) {
-            dateSummary.textContent = `${state.timeStart}, ${pad(state.startDay)}/12 – ${state.timeEnd}, ${pad(state.endDay)}/12`;
+            dateSummary.textContent = `${state.timeStart}, ${pad(state.startDay)}/${pad(state.startMonth)} – ${state.timeEnd}, ${pad(state.endDay)}/${pad(state.endMonth)}`;
         }
 
         const pEl = document.getElementById('pickupTimeText');
         const rEl = document.getElementById('returnTimeText');
         const fEl = document.getElementById('filterTimeText');
-        if (pEl) pEl.textContent = `${state.timeStart}, ${pad(state.startDay)}/12/2026`;
-        if (rEl) rEl.textContent = `${state.timeEnd}, ${pad(state.endDay)}/12/2026`;
-        if (fEl) fEl.textContent = `${state.timeStart}, ${pad(state.startDay)}/12/2026 – ${state.timeEnd}, ${pad(state.endDay)}/12/2026`;
+        const pickupText = getPickupText();
+        const returnText = getReturnText();
+        if (pEl) pEl.textContent = pickupText;
+        if (rEl) rEl.textContent = returnText;
+        if (fEl) fEl.textContent = `${pickupText} – ${returnText}`;
 
         const seatsEl = document.getElementById('airbnbSeatsSummary');
         if (seatsEl) seatsEl.textContent = state.seats;
@@ -56,23 +101,28 @@
     }
 
     function renderMonth(year, monthIndex, showPrev, showNext) {
+        const monthNum = monthIndex + 1;
         const firstDay = new Date(year, monthIndex, 1).getDay();
         const startOffset = (firstDay + 6) % 7;
         const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
         const weekdays = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+        const startStamp = toStamp(state.startYear, state.startMonth, state.startDay);
+        const endStamp = toStamp(state.endYear, state.endMonth, state.endDay);
+
         const cells = [];
         for (let i = 0; i < startOffset; i++) cells.push('<span class="cal-day is-empty"></span>');
         for (let d = 1; d <= daysInMonth; d++) {
+            const curStamp = toStamp(year, monthNum, d);
             let cls = 'cal-day';
-            if (d === state.startDay || d === state.endDay) cls += ' is-edge';
-            else if (d > state.startDay && d < state.endDay) cls += ' is-in-range';
-            cells.push(`<button type="button" class="${cls}" data-airbnb-day="${d}">${d}</button>`);
+            if (curStamp === startStamp || curStamp === endStamp) cls += ' is-edge';
+            else if (curStamp > startStamp && curStamp < endStamp) cls += ' is-in-range';
+            cells.push(`<button type="button" class="${cls}" data-airbnb-year="${year}" data-airbnb-month="${monthNum}" data-airbnb-day="${d}">${d}</button>`);
         }
         return `
             <div>
                 <div class="cal-month-head">
                     ${showPrev ? '<button type="button" class="cal-nav-btn" data-airbnb-shift="-1"><i class="fa-solid fa-chevron-left"></i></button>' : '<span style="width:30px;"></span>'}
-                    <div class="cal-month-title" style="margin-bottom:0;">Tháng ${monthIndex + 1}, ${year}</div>
+                    <div class="cal-month-title" style="margin-bottom:0;">Tháng ${monthNum}, ${year}</div>
                     ${showNext ? '<button type="button" class="cal-nav-btn" data-airbnb-shift="1"><i class="fa-solid fa-chevron-right"></i></button>' : '<span style="width:30px;"></span>'}
                 </div>
                 <div class="cal-weekdays">${weekdays.map(w => `<span>${w}</span>`).join('')}</div>
@@ -99,11 +149,23 @@
         wrap.querySelectorAll('[data-airbnb-day]').forEach(btn => {
             btn.addEventListener('click', (e) => {
                 e.stopPropagation();
+                const y = Number(btn.dataset.airbnbYear);
+                const m = Number(btn.dataset.airbnbMonth);
                 const d = Number(btn.dataset.airbnbDay);
-                if (d <= state.startDay || state.startDay !== state.endDay) {
+                const picked = toStamp(y, m, d);
+                const startStamp = toStamp(state.startYear, state.startMonth, state.startDay);
+                const endStamp = toStamp(state.endYear, state.endMonth, state.endDay);
+
+                if (picked <= startStamp || startStamp !== endStamp) {
+                    state.startYear = y;
+                    state.startMonth = m;
                     state.startDay = d;
+                    state.endYear = y;
+                    state.endMonth = m;
                     state.endDay = d;
                 } else {
+                    state.endYear = y;
+                    state.endMonth = m;
                     state.endDay = d;
                 }
                 save();
@@ -143,6 +205,7 @@
             save();
             syncDOM();
             closeAll();
+            if (isFind) dispatchSearchApply();
         });
     });
 
@@ -154,10 +217,7 @@
             save();
             syncDOM();
             closeAll();
-            if (isFind) {
-                const pill = document.querySelector(`#pillCarTypeMenu [data-type="${state.carType}"]`);
-                pill?.click();
-            }
+            if (isFind) dispatchSearchApply();
         });
     });
 
@@ -176,11 +236,24 @@
     document.getElementById('applyAirbnbDatesBtn')?.addEventListener('click', (e) => {
         e.stopPropagation();
         closeAll();
+        if (isFind) dispatchSearchApply();
+    });
+
+    document.getElementById('btnSearchAction')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        closeAll();
+        dispatchSearchApply();
     });
 
     document.getElementById('airbnbHomeSearchBtn')?.addEventListener('click', () => {
         save();
-        window.location.href = `/find?city=${encodeURIComponent(state.city)}&type=${encodeURIComponent(state.carType)}`;
+        const params = new URLSearchParams({
+            location: state.city,
+            carType: state.carType,
+            pickup: getPickupText(),
+            return: getReturnText()
+        });
+        window.location.href = `/find?${params.toString()}`;
     });
 
     document.addEventListener('click', closeAll);

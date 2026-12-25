@@ -10,9 +10,17 @@ document.addEventListener('DOMContentLoaded', () => {
     
     // form & buttons
     const formStep1 = document.getElementById('form-step-1');
+    const formStep3 = document.getElementById('form-step-3');
     const btnSubmitReg = document.getElementById('btn-submit-registration');
     const btnToStep4 = document.getElementById('btn-to-step-4');
     const prevButtons = document.querySelectorAll('.btn-step-prev');
+
+    if (formStep3) {
+        formStep3.addEventListener('submit', (e) => {
+            e.preventDefault();
+            btnSubmitReg?.click();
+        });
+    }
 
     // draft car data
     let vehicleDraft = {
@@ -50,11 +58,19 @@ document.addEventListener('DOMContentLoaded', () => {
             maxVisitedStep = step;
         }
 
-        // update stepper
+        // update stepper (supports both legacy .active/.completed and demo-ui .current/.done)
         stepItems.forEach(item => {
             const itemStep = parseInt(item.dataset.step, 10);
-            item.classList.toggle('active', itemStep === currentStep);
-            item.classList.toggle('completed', itemStep < currentStep);
+            const isCurrent = itemStep === currentStep;
+            const isDone = itemStep < currentStep;
+            item.classList.toggle('active', isCurrent);
+            item.classList.toggle('current', isCurrent);
+            item.classList.toggle('completed', isDone);
+            item.classList.toggle('done', isDone);
+            const dot = item.querySelector('[data-step-dot]');
+            if (dot) {
+                dot.innerHTML = isDone ? '<i class="fa-solid fa-check"></i>' : String(itemStep);
+            }
         });
 
         // show pane

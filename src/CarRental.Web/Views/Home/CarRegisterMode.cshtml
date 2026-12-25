@@ -3,7 +3,122 @@
 }
 
 @section Styles {
+    <link rel="stylesheet" href="~/css/redesign.css" asp-append-version="true">
     <link rel="stylesheet" href="~/css/carregistermode.css" asp-append-version="true">
+    <style>
+        .registration-overlay.wizard-inpage-mode {
+            position: static !important;
+            background: transparent !important;
+            padding: 0 !important;
+            display: block !important;
+        }
+        .registration-overlay.wizard-inpage-mode .registration-modal-card {
+            max-width: 1140px !important;
+            width: 100% !important;
+            margin: 0 auto !important;
+            padding: 28px 15px 64px !important;
+            background: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+            border-radius: 0 !important;
+            overflow: visible !important;
+        }
+        .registration-overlay.wizard-inpage-mode .registration-close {
+            display: none !important;
+        }
+        .registration-overlay.wizard-inpage-mode .registration-wizard-grid {
+            display: block !important;
+            max-height: none !important;
+            height: auto !important;
+            overflow: visible !important;
+        }
+        .registration-overlay.wizard-inpage-mode .reg-wizard-main {
+            background: #ffffff !important;
+            border: 1px solid #ebebeb !important;
+            border-radius: 12px !important;
+            padding: 28px 32px !important;
+            height: auto !important;
+            overflow: visible !important;
+        }
+        .registration-overlay.wizard-inpage-mode .seq-step.reg-step-item {
+            cursor: pointer;
+            padding: 0 !important;
+            margin: 0 !important;
+            align-items: center !important;
+            gap: 8px !important;
+            position: static !important;
+            background: transparent !important;
+        }
+        .registration-overlay.wizard-inpage-mode .seq-step.reg-step-item::before,
+        .registration-overlay.wizard-inpage-mode .seq-step.reg-step-item::after {
+            display: none !important;
+            content: none !important;
+        }
+        .registration-overlay.wizard-inpage-mode .seq-step.reg-step-item.active {
+            color: var(--slate);
+            font-weight: 700;
+        }
+        .registration-overlay.wizard-inpage-mode .seq-step.reg-step-item.active .seq-dot {
+            border-color: var(--primary);
+            color: var(--primary);
+            background: var(--primary-soft);
+        }
+        .registration-overlay.wizard-inpage-mode .seq-step.reg-step-item.completed {
+            color: var(--primary-dark);
+            font-weight: 600;
+        }
+        .registration-overlay.wizard-inpage-mode .seq-step.reg-step-item.completed .seq-dot {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: #ffffff;
+        }
+        .registration-overlay.wizard-inpage-mode .pane-actions {
+            display: flex !important;
+            flex-direction: row !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            gap: 12px !important;
+            margin-top: 24px !important;
+            padding-top: 18px !important;
+            border-top: 1px solid #f1f5f9 !important;
+        }
+        .registration-overlay.wizard-inpage-mode .pane-actions.is-step1 {
+            justify-content: flex-end !important;
+        }
+        .registration-overlay.wizard-inpage-mode .btn-step-prev {
+            height: 40px !important;
+            padding: 0 18px !important;
+            border-radius: 8px !important;
+            border: 1px solid #d1d5db !important;
+            background: #ffffff !important;
+            color: #1c2635 !important;
+            font-size: 13.5px !important;
+            font-weight: 600 !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            gap: 8px !important;
+            text-decoration: none !important;
+            width: auto !important;
+        }
+        .registration-overlay.wizard-inpage-mode .btn-step-next {
+            height: 40px !important;
+            padding: 0 20px !important;
+            border-radius: 8px !important;
+            border: none !important;
+            background: var(--primary) !important;
+            color: #ffffff !important;
+            font-size: 13.5px !important;
+            font-weight: 700 !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            gap: 8px !important;
+            box-shadow: none !important;
+            width: auto !important;
+        }
+        .registration-overlay.wizard-inpage-mode .btn-step-next:hover {
+            background: var(--primary-dark) !important;
+        }
+    </style>
 }
 
     <main class="owner-register-main">
@@ -61,55 +176,32 @@
             <button class="registration-close" id="close-registration" type="button" aria-label="Đóng"><i class="fa-solid fa-xmark"></i></button>
             
             <div class="registration-wizard-grid">
-                <!-- Stepper -->
-                <aside class="reg-stepper-sidebar">
-                    <div class="reg-stepper-header">
-                        <span class="reg-badge-tag">QUY TRÌNH ĐĂNG KÝ</span>
-                        <h3 id="reg-modal-title">Đăng ký xe cho thuê</h3>
+                <!-- Demo-UI Header & Horizontal 4-Step Sequence Map -->
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:12px;">
+                    <h2 id="reg-modal-title" style="font-size:22px;font-weight:800;color:#1c2635;margin:0;">Đăng ký xe cho thuê</h2>
+                </div>
+
+                <nav class="sequence-map" aria-label="Các bước đăng ký" style="margin-bottom:18px;">
+                    <div class="seq-step reg-step-item active current" data-step="1" role="button" tabindex="0">
+                        <span class="seq-dot" data-step-dot="1">1</span>
+                        Thông tin xe
                     </div>
-                    
-                    <nav class="reg-steps-list" aria-label="Các bước đăng ký">
-                        <!-- Bước 1 -->
-                        <div class="reg-step-item active" data-step="1" role="button" tabindex="0">
-                            <div class="reg-step-badge">
-                                <i class="fa-regular fa-rectangle-list"></i>
-                            </div>
-                            <span class="reg-step-label">Thông tin cơ bản xe</span>
-                        </div>
-
-                        <!-- Bước 2 -->
-                        <div class="reg-step-item" data-step="2" role="button" tabindex="0">
-                            <div class="reg-step-badge">
-                                <i class="fa-regular fa-image"></i>
-                            </div>
-                            <span class="reg-step-label">Hình ảnh &amp; Giấy tờ</span>
-                        </div>
-
-                        <!-- Bước 3 -->
-                        <div class="reg-step-item" data-step="3" role="button" tabindex="0">
-                            <div class="reg-step-badge">
-                                <i class="fa-solid fa-file-contract"></i>
-                            </div>
-                            <span class="reg-step-label">Chính sách &amp; Phụ phí</span>
-                        </div>
-
-                        <!-- Bước 4 -->
-                        <div class="reg-step-item" data-step="4" role="button" tabindex="0">
-                            <div class="reg-step-badge">
-                                <i class="fa-solid fa-clipboard-check"></i>
-                            </div>
-                            <span class="reg-step-label">Hoàn tất &amp; Gửi duyệt</span>
-                        </div>
-                    </nav>
-
-                    <div class="reg-sidebar-support">
-                        <i class="fa-solid fa-headset"></i>
-                        <div>
-                            <strong>Cần hỗ trợ đăng ký?</strong>
-                            <p>Hotline: 1900 9217 (8:00 - 21:00)</p>
-                        </div>
+                    <div class="seq-line"></div>
+                    <div class="seq-step reg-step-item" data-step="2" role="button" tabindex="0">
+                        <span class="seq-dot" data-step-dot="2">2</span>
+                        Hình ảnh &amp; Giấy tờ
                     </div>
-                </aside>
+                    <div class="seq-line"></div>
+                    <div class="seq-step reg-step-item" data-step="3" role="button" tabindex="0">
+                        <span class="seq-dot" data-step-dot="3">3</span>
+                        Giá &amp; Chính sách
+                    </div>
+                    <div class="seq-line"></div>
+                    <div class="seq-step reg-step-item" data-step="4" role="button" tabindex="0">
+                        <span class="seq-dot" data-step-dot="4">4</span>
+                        Xác nhận gửi duyệt
+                    </div>
+                </nav>
 
                 <!-- Nội dung bước -->
                 <main class="reg-wizard-main">
@@ -198,10 +290,12 @@
                                 </div>
                             </div>
 
-                            <div class="pane-actions">
-                                <div></div>
+                            <div class="pane-actions is-step1">
+                                <a href="@(User.IsInRole("Owner") ? "/owner" : "/become-owner")" class="btn-step-prev">
+                                    <i class="fa-solid fa-arrow-left"></i> Quay lại
+                                </a>
                                 <button class="btn-step-next" type="submit">
-                                    Tiếp tục: Tải hình ảnh <i class="fa-solid fa-arrow-right"></i>
+                                    Tiếp tục <i class="fa-solid fa-arrow-right"></i>
                                 </button>
                             </div>
                         </form>
@@ -466,7 +560,7 @@
                             </div>
 
                             <div class="pane-actions center-actions">
-                                <a href="/become-owner#danh-sach-xe-content" class="btn-finish-reg">
+                                <a href="/owner#danh-sach-xe-content" class="btn-finish-reg">
                                     <i class="fa-solid fa-car"></i> Đến trang Quản lý xe của tôi
                                 </a>
                             </div>

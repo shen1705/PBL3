@@ -119,6 +119,8 @@ function showView(viewName, renderList = true) {
     [navAccount, navLicense, navCards, navPassword].forEach(el => { if (el) el.hidden = isTripsMode; });
     [navTrips, navFavorites].forEach(el => { if (el) el.hidden = !isTripsMode; });
     if (accountSidebarTitle) accountSidebarTitle.textContent = isTripsMode ? 'Lịch sử thuê' : 'Cài đặt tài khoản';
+    const headerTripsLink = document.getElementById('trips-nav-link');
+    if (headerTripsLink) headerTripsLink.classList.toggle('active', isTripsMode);
 
     document.querySelectorAll('.trips-side-nav .trips-side-link').forEach(link => {
         link.classList.remove('active');
@@ -177,13 +179,13 @@ function handleHashNavigation() {
     const urlParams = new URLSearchParams(window.location.search);
     const bookingIdParam = urlParams.get('bookingId') || urlParams.get('id');
 
-    if (hash === '#trips' || hash === '#orders' || bookingIdParam) {
-        if (bookingIdParam) {
-            showView('trips', false);
-            openTripDetails(bookingIdParam);
-        } else {
-            showView('trips', true);
-        }
+    if (bookingIdParam) {
+        window.location.replace(`/booking/${encodeURIComponent(bookingIdParam)}`);
+        return;
+    }
+
+    if (hash === '#trips' || hash === '#orders') {
+        showView('trips', true);
     } else if (hash === '#favorites') {
         showView('favorites');
     } else if (hash === '#address') {
@@ -1291,34 +1293,13 @@ async function handleTripDetailAction(action, button) {
         return;
     }
     if (action === 'review') {
-        const starsStr = prompt('Đánh giá chất lượng dịch vụ (từ 1 đến 5 sao):', '5');
-        if (starsStr === null) return;
-        const rating = parseInt(starsStr, 10);
-        if (Number.isNaN(rating) || rating < 1 || rating > 5) {
-            alert('Số sao không hợp lệ (vui lòng chọn từ 1 đến 5 sao).');
-            return;
-        }
-        const comment = prompt('Nhận xét của bạn về chuyến đi:', 'Xe đi rất êm, sạch sẽ, chủ xe nhiệt tình!');
-        if (comment === null) return;
-        button.disabled = true;
-        try {
-            const r = await fetch(`/api/bookings/${bookingId}/review`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ rating, comment: comment || 'Chuyến đi tuyệt vời!' })
-            });
-            const d = await r.json();
-            if (r.ok && d.isSuccess) {
-                alert(d?.message || 'Cảm ơn bạn đã gửi đánh giá!');
-                await openTripDetails(bookingId);
-            } else {
-                alert('Lỗi: ' + (d?.message || 'Không thể gửi đánh giá'));
-                button.disabled = false;
-            }
-        } catch {
-            alert('Lỗi kết nối máy chủ.');
-            button.disabled = false;
-        }
+        const vehicleName = currentTripDetail?.vehicleName || `Đơn #${bookingId}`;
+        const ownerName = currentTripDetail?.ownerName || '';
+        openRenterReviewModal({
+            bookingId,
+            subtitle: ownerName ? `${vehicleName} · Chủ xe: ${ownerName}` : vehicleName,
+            onSuccess: () => openTripDetails(bookingId)
+        });
         return;
     }
 
@@ -1633,29 +1614,15 @@ async function renderTrips() {
                 reviewBtn.type = 'button';
                 reviewBtn.style.cssText = 'height:32px;padding:0 14px;font-size:12.5px;font-weight:700;background:#fffbeb;border:1px solid #f59e0b;border-radius:8px;color:#b45309;cursor:pointer;';
                 reviewBtn.textContent = 'Đánh giá';
-                reviewBtn.addEventListener('click', async (e) => {
+                reviewBtn.addEventListener('click', (e) => {
                     e.stopPropagation();
-                    const starsStr = prompt('Đánh giá chất lượng dịch vụ (từ 1 đến 5 sao):', '5');
-                    if (starsStr === null) return;
-                    const rating = parseInt(starsStr, 10);
-                    if (isNaN(rating) || rating < 1 || rating > 5) {
-                        alert('Số sao không hợp lệ (vui lòng chọn từ 1 đến 5 sao).');
-                        return;
-                    }
-                    const comment = prompt('Nhận xét của bạn về chủ xe và xe:', 'Xe đi rất êm, sạch sẽ, chủ xe nhiệt tình!');
-                    if (comment === null) return;
-                    reviewBtn.disabled = true;
-                    try {
-                        const r = await fetch(`/api/bookings/${trip.bookingId}/review`, {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ rating, comment: comment || 'Chuyến đi tuyệt vời!' })
-                        });
-                        const d = await r.json();
-                        if (r.ok && d.isSuccess) { renderTrips(); }
-                        else { alert('Lỗi: ' + (d?.message || 'Không thể gửi đánh giá')); }
-                    } catch { alert('Lỗi kết nối máy chủ.'); }
-                    finally { reviewBtn.disabled = false; }
+                    const carTitle = trip.vehicleName || `Đơn #${trip.bookingId}`;
+                    const ownerLabel = trip.ownerName ? ` · Chủ xe: ${trip.ownerName}` : '';
+                    openRenterReviewModal({
+                        bookingId: trip.bookingId,
+                        subtitle: `${carTitle}${ownerLabel}`,
+                        onSuccess: () => renderTrips()
+                    });
                 });
                 actionsDiv.appendChild(reviewBtn);
             } else {
@@ -2351,33 +2318,27 @@ async function loadFavoriteCars() {
 
         favoritesGrid.innerHTML = cars.map(car => {
             const carId = car.id || car.vehicleId;
-            const img = car.coverImageUrl || '/seed/car-vf8.webp';
+            const img = window.AzuVehicleImages?.resolve(`${car.brand || ''} ${car.model || ''}`, car.coverImageUrl || '') || car.coverImageUrl || 'https://vinfasthanoi247.com/wp-content/uploads/2025/03/e96dddcc-ac5e-4c84-ac0a-e3bbd9950979-800x600-1.jpeg';
             const price = Number(car.pricePerDay || 0).toLocaleString('vi-VN');
             const seats = car.seats || 4;
             const fuel = car.fuelType || 'Xăng';
             const transmission = car.transmission || 'Tự động';
-            const location = car.district ? `${car.district}, ${car.city}` : (car.city || 'Đà Nẵng');
+            const location = car.district ? `${car.district}, ${car.city}` : (car.city || 'TP. Đà Nẵng');
+            const plateHtml = car.licensePlate ? ` <span class="plate-badge">${car.licensePlate}</span>` : '';
 
             return `
-                <div class="fav-car-card" data-car-id="${carId}">
-                    <div class="fav-car-img-wrap">
-                        <img src="${img}" alt="${car.brand} ${car.model}" onerror="this.src='/seed/car-vf8.webp'">
-                        <button type="button" class="btn-remove-fav" data-fav-id="${carId}" title="Bỏ lưu xe">
-                            <i class="fa-solid fa-heart"></i>
-                        </button>
+                <div class="owner-car-card" data-car-id="${carId}" onclick="window.location.href='/find?vehicleId=${carId}'">
+                    <div style="display:flex;gap:20px;align-items:center;">
+                        <img src="${img}" alt="${car.brand || ''} ${car.model || ''}" style="width:140px;height:94px;object-fit:cover;border-radius:8px;border:1px solid #ebebeb;flex-shrink:0;" onerror="this.src='https://vinfasthanoi247.com/wp-content/uploads/2025/03/e96dddcc-ac5e-4c84-ac0a-e3bbd9950979-800x600-1.jpeg'">
+                        <div>
+                            <div class="flat-field-label" style="font-size:17px;margin-bottom:6px;">${car.brand || ''} ${car.model || ''} ${car.year || ''}${plateHtml}</div>
+                            <div class="flat-field-value" style="font-size:14px;margin-bottom:4px;">${location} • <strong>${price}đ/ngày</strong></div>
+                            <div class="flat-field-value" style="font-size:13px;color:#64748b;">${seats} chỗ • ${transmission} • ${fuel}</div>
+                        </div>
                     </div>
-                    <div class="fav-car-content">
-                        <h3 class="fav-car-title">${car.brand} ${car.model} ${car.year ? `<small>(${car.year})</small>` : ''}</h3>
-                        <div class="fav-car-specs">
-                            <span><i class="fa-solid fa-user-group"></i> ${seats} chỗ</span>
-                            <span><i class="fa-solid fa-gear"></i> ${transmission}</span>
-                            <span><i class="fa-solid fa-gas-pump"></i> ${fuel}</span>
-                        </div>
-                        <div class="fav-car-loc"><i class="fa-solid fa-location-dot"></i> ${location}</div>
-                        <div class="fav-car-foot">
-                            <div class="fav-car-price"><strong>${price} đ</strong><span>/ngày</span></div>
-                            <a href="/find?vehicleId=${carId}" class="btn-fav-rent">Thuê xe</a>
-                        </div>
+                    <div style="display:flex;gap:14px;align-items:center;flex-shrink:0;">
+                        <a href="/find?vehicleId=${carId}" class="soft-btn-primary" onclick="event.stopPropagation()" style="height:34px;padding:0 14px;font-size:13px;display:inline-flex;align-items:center;">Đặt xe</a>
+                        <button type="button" class="flat-field-action btn-remove-fav" data-fav-id="${carId}" style="color:var(--danger);">Bỏ lưu</button>
                     </div>
                 </div>
             `;
@@ -2402,6 +2363,123 @@ async function loadFavoriteCars() {
         favoritesGrid.hidden = true;
         favoritesEmpty.hidden = false;
     }
+}
+
+// Renter review modal (dựa theo form đánh giá bên chủ xe)
+let renterReviewModal = null;
+let activeRenterReviewCtx = null;
+
+function ensureRenterReviewModal() {
+    if (renterReviewModal) return renterReviewModal;
+
+    renterReviewModal = document.createElement('div');
+    renterReviewModal.className = 'review-modal-backdrop';
+    renterReviewModal.hidden = true;
+    renterReviewModal.innerHTML = `
+        <form class="review-modal" aria-labelledby="renter-review-modal-title">
+            <button class="review-modal-close" type="button" aria-label="Đóng popup đánh giá"><i class="fa-solid fa-xmark"></i></button>
+            <h2 id="renter-review-modal-title">Đánh giá chuyến đi</h2>
+            <p class="review-modal-vehicle" id="renter-review-subtitle"></p>
+            <label class="review-rating-label">Mức độ hài lòng của bạn về xe và chủ xe:</label>
+            <div class="review-stars" role="group" aria-label="Chọn số sao đánh giá">
+                ${[1, 2, 3, 4, 5].map(rating => `<button type="button" class="review-star" data-rating="${rating}" aria-label="${rating} sao" aria-pressed="false"><i class="fa-solid fa-star"></i></button>`).join('')}
+            </div>
+            <p class="review-rating-hint" aria-live="polite">Chọn số sao</p>
+            <label class="review-comment-label" for="renter-review-comment">Nhận xét về chuyến đi <span>(không bắt buộc)</span></label>
+            <textarea id="renter-review-comment" maxlength="1000" rows="3" placeholder="Ví dụ: Xe sạch sẽ, vận hành êm ái, chủ xe giao nhận đúng giờ..."></textarea>
+            <p class="review-error" role="alert" hidden></p>
+            <button class="review-submit" type="submit" disabled>Gửi đánh giá</button>
+        </form>`;
+    document.body.appendChild(renterReviewModal);
+
+    const form = renterReviewModal.querySelector('form');
+    const stars = Array.from(renterReviewModal.querySelectorAll('.review-star'));
+    const ratingHint = renterReviewModal.querySelector('.review-rating-hint');
+    const submitBtn = renterReviewModal.querySelector('.review-submit');
+    const errEl = renterReviewModal.querySelector('.review-error');
+    const ratingLabels = ['', 'Rất tệ', 'Chưa tốt', 'Bình thường', 'Tốt', 'Tuyệt vời'];
+    let selectedRating = 0;
+
+    const setRating = (r) => {
+        selectedRating = r;
+        stars.forEach(star => {
+            const isSel = Number(star.dataset.rating) <= r;
+            star.classList.toggle('is-selected', isSel);
+            star.setAttribute('aria-pressed', String(Number(star.dataset.rating) === r));
+        });
+        ratingHint.textContent = ratingLabels[r] || 'Chọn số sao';
+        submitBtn.disabled = r === 0;
+        errEl.hidden = true;
+    };
+
+    const closeModal = () => {
+        renterReviewModal.hidden = true;
+        activeRenterReviewCtx = null;
+    };
+
+    stars.forEach(star => star.addEventListener('click', () => setRating(Number(star.dataset.rating))));
+    renterReviewModal.querySelector('.review-modal-close').addEventListener('click', closeModal);
+    renterReviewModal.addEventListener('click', (e) => {
+        if (e.target === renterReviewModal) closeModal();
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && renterReviewModal && !renterReviewModal.hidden) closeModal();
+    });
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!activeRenterReviewCtx || selectedRating < 1) return;
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Đang gửi...';
+        errEl.hidden = true;
+
+        const ctx = activeRenterReviewCtx;
+        try {
+            const res = await fetch(`/api/bookings/${ctx.bookingId}/review`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    rating: selectedRating,
+                    comment: renterReviewModal.querySelector('#renter-review-comment').value.trim() || 'Chuyến đi tuyệt vời!'
+                })
+            });
+            const data = await res.json();
+            if (!res.ok || !data.isSuccess) {
+                throw new Error(data?.message || 'Không thể gửi đánh giá.');
+            }
+
+            closeModal();
+            alert(data?.message || 'Cảm ơn bạn đã gửi đánh giá!');
+            if (typeof ctx.onSuccess === 'function') await ctx.onSuccess();
+        } catch (err) {
+            errEl.textContent = err.message || 'Lỗi gửi đánh giá.';
+            errEl.hidden = false;
+            submitBtn.disabled = false;
+        } finally {
+            submitBtn.textContent = 'Gửi đánh giá';
+        }
+    });
+
+    renterReviewModal._reset = () => {
+        setRating(0);
+        const ta = renterReviewModal.querySelector('#renter-review-comment');
+        if (ta) ta.value = '';
+        errEl.hidden = true;
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Gửi đánh giá';
+    };
+
+    return renterReviewModal;
+}
+
+function openRenterReviewModal({ bookingId, subtitle, onSuccess }) {
+    const modal = ensureRenterReviewModal();
+    activeRenterReviewCtx = { bookingId, onSuccess };
+    modal._reset();
+    const subEl = modal.querySelector('#renter-review-subtitle');
+    if (subEl) subEl.textContent = subtitle || `Đơn #${bookingId}`;
+    modal.hidden = false;
 }
 
 // Khởi chạy

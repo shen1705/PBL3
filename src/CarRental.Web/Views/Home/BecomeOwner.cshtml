@@ -9,22 +9,29 @@
     @if (isOwner)
     {
         <style>
-            .workspace { display: flex !important; background: #f3f4f6 !important; min-height: calc(100vh - 140px); }
-            .workspace .main-area { flex: 1; padding: 36px 48px !important; background: #f3f4f6 !important; }
+            .workspace { display: flex !important; max-width: 1220px; width: 100%; margin: 0 auto; padding: 0 24px; background: transparent !important; min-height: calc(100vh - 140px); }
+            .workspace .main-area { flex: 1; min-width: 0; padding: 36px 0 48px 48px !important; background: transparent !important; }
             .workspace .section-page-heading { width: 100% !important; max-width: 100% !important; margin: 0 0 18px 0 !important; padding: 0 !important; text-align: left !important; }
-            .workspace .section-page-heading h1 { font-size: 28px; font-weight: 800; color: #222222; margin: 0 !important; padding: 0 !important; text-align: left !important; }
+            .workspace .section-page-heading h1 { font-size: 26px; font-weight: 800; color: #222222; margin: 0 !important; padding: 0 !important; text-align: left !important; }
             .workspace .management-card { background: transparent !important; border: none !important; box-shadow: none !important; padding: 0 !important; }
             .workspace #danh-sach-xe-content .management-top { display: none !important; }
             .workspace .owner-vehicle-list { display: flex; flex-direction: column; gap: 14px; }
-            .workspace .content-section { max-width: 960px !important; width: 100% !important; margin: 0 auto !important; }
+            .workspace .content-section { max-width: 100% !important; width: 100% !important; margin: 0 !important; }
             .workspace .guide-card,
             .workspace .simple-doc-card,
             .workspace #doanh-thu-content .management-card { width: 100% !important; max-width: 100% !important; margin: 0 !important; box-sizing: border-box; }
-            .workspace #doanh-thu-content .management-card { background: #ffffff !important; border: 1px solid #e5e7eb !important; border-radius: 14px !important; padding: 24px 28px !important; }
+            .workspace #doanh-thu-content .management-card { background: #ffffff !important; border: 1px solid #ebebeb !important; border-radius: 12px !important; padding: 24px 28px !important; }
+            .workspace #lich-xe-content .calendar-panel { border: 1px solid #ebebeb !important; border-radius: 12px !important; background: #ffffff !important; box-shadow: none !important; }
+            .workspace #lich-xe-content .calendar-days .calendar-day.is-booked { background: #eff6ff !important; color: #1d4ed8 !important; border-color: #bfdbfe !important; }
+            .workspace #lich-xe-content .calendar-days .calendar-day.is-blocked { background: #fef2f2 !important; color: #dc2626 !important; border-color: #fecaca !important; }
             #trip-sidebar-name { display: none !important; }
-            .account-flat-sidebar .owner-submenu { display: flex !important; flex-direction: column !important; gap: 6px !important; padding: 0 !important; margin: 0 !important; }
-            .account-flat-sidebar .side-link { border-radius: 0 !important; padding: 15px 18px !important; margin: 0 !important; font-size: 17px !important; }
+            .account-flat-sidebar .owner-submenu { display: flex !important; flex-direction: column !important; gap: 4px !important; padding: 0 !important; margin: 0 !important; }
+            .account-flat-sidebar .side-link { border-radius: 0 8px 8px 0 !important; padding: 12px 16px !important; margin: 0 !important; font-size: 15px !important; }
             .account-flat-sidebar .side-link::before { display: none !important; content: none !important; }
+            @@media (max-width: 900px) {
+                .workspace { flex-direction: column !important; padding: 0 16px !important; }
+                .workspace .main-area { padding: 24px 0 36px !important; }
+            }
         </style>
     }
     @if (!isOwner)
@@ -102,7 +109,6 @@
             <nav class="account-flat-nav owner-submenu" id="owner-submenu">
                 <a class="account-flat-link side-link active owner-only" href="#danh-sach-xe-content"><i class="fa-solid fa-car-side"></i><span>Danh sách xe</span></a>
                 <a class="account-flat-link side-link owner-only" href="#quan-ly-chuyen-content"><i class="fa-regular fa-calendar-check"></i><span>Quản lý chuyến</span></a>
-                <a class="account-flat-link side-link owner-only" href="#lich-xe-content"><i class="fa-regular fa-calendar-days"></i><span>Lịch xe</span></a>
                 <a class="account-flat-link side-link owner-only" href="#doanh-thu-content"><i class="fa-solid fa-chart-line"></i><span>Doanh thu</span></a>
                 <a class="account-flat-link side-link owner-only" href="#hop-dong-content"><i class="fa-regular fa-file-lines"></i><span>Hợp đồng</span></a>
                 <a class="account-flat-link side-link" href="#cam-nang-content"><i class="fa-solid fa-book-open"></i><span>Cẩm nang</span></a>
@@ -144,7 +150,7 @@
                                         <i class="fa-regular fa-file-lines"></i>
                                     </div>
                                     <div class="guide-info">
-                                        <a href="javascript:void(0)" class="guide-link-title" id="open-process-modal">
+                                        <a href="javascript:void(0)" class="guide-link-title" data-open-modal="process">
                                             Quy trình cho thuê xe <span class="guide-chevron">›</span>
                                         </a>
                                         <p class="guide-sub-gold">Cẩm nang cho thuê xe an toàn</p>
@@ -157,7 +163,7 @@
                                     </div>
                                     <div class="guide-info">
                                         <h2 class="guide-news-heading">Cập nhật thông tin mới</h2>
-                                        <a href="javascript:void(0)" class="guide-news-link" id="open-decree-modal">
+                                        <a href="javascript:void(0)" class="guide-news-link" data-open-modal="decree">
                                             <span class="news-bullet">•</span>
                                             <span class="news-text">Nghị định 336/2025/NĐ-CP (Hiệu lực từ 01/03/2026)</span>
                                             <span class="guide-chevron">›</span>
@@ -218,6 +224,7 @@
                         </a>
                     </div>
                     <div class="owner-vehicle-list" id="owner-vehicle-list" hidden></div>
+                    <div id="owner-vehicle-detail-view" hidden></div>
                 </div>
             </section>
 
@@ -248,103 +255,6 @@
                     </div>
 
                     <div class="owner-trips-list owner-car-list" id="owner-trips-list" style="padding: 0; display: flex; flex-direction: column; gap: 14px;"></div>
-                </div>
-            </section>
-
-            <!--car schedule -->
-            <section class="content-section calendar-content" id="lich-xe-content" aria-labelledby="calendar-page-title" hidden>
-                <div class="calendar-page-heading" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
-                    <div style="display: flex; align-items: center; gap: 12px;">
-                        <h1 id="calendar-page-title" style="margin: 0; font-size: 22px; font-weight: 800; color: #1e293b;">Lịch xe & Khóa lịch bận</h1>
-                    </div>
-                    <div style="display: flex; align-items: center; gap: 10px;">
-                        <label for="calendarVehicleSelect" style="font-weight: 700; font-size: 13.5px; color: #334155;"><i class="fa-solid fa-car" style="color: #2563eb;"></i> Chọn xe:</label>
-                        <select id="calendarVehicleSelect" style="padding: 8px 14px; border: 1px solid #cbd5e1; border-radius: 8px; font-weight: 600; font-size: 13.5px; background: #fff; min-width: 260px; color: #1e293b; cursor: pointer;">
-                            <option value="">-- Đang tải danh sách xe --</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div id="selectedVehicleSummaryCard" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px 18px; margin-bottom: 16px;">
-                    <div style="display: flex; align-items: center; gap: 14px;">
-                        <img id="calVehicleThumb" src="/images/logo_transparent.png" alt="Xe" style="width: 72px; height: 50px; object-fit: cover; border-radius: 8px; border: 1px solid #cbd5e1;">
-                        <div>
-                            <h3 id="calVehicleName" style="margin: 0 0 4px 0; font-size: 16px; font-weight: 800; color: #0f172a;">Đang tải...</h3>
-                            <div style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #64748b;">
-                                <span id="calVehiclePlate" style="background: #e2e8f0; color: #1e293b; font-weight: 700; padding: 2px 8px; border-radius: 4px; font-family: monospace;">---</span>
-                                <span>&bull;</span>
-                                <span id="calVehiclePrice" style="color: #16a34a; font-weight: 700;">--- đ/ngày</span>
-                            </div>
-                        </div>
-                    </div>
-                    <div style="font-size: 13px; color: #64748b;">
-                        <span>Trạng thái: <strong id="calVehicleStatus" style="color: #16a34a;">Đang hoạt động</strong></span>
-                    </div>
-                </div>
-
-                <div class="calendar-layout">
-                    <aside class="calendar-sidebar">
-                        <section class="calendar-panel calendar-date-panel" aria-labelledby="calendar-block-form-title" style="border: 1px solid #fed7aa; background: #fffaf5;">
-                            <h2 id="calendar-block-form-title" style="margin: 0 0 12px; font-size: 15px; font-weight: 700; color: #9a3412; display: flex; align-items: center; gap: 8px;">
-                                <i class="fa-solid fa-lock" style="color: #ea580c;"></i> Khóa lịch xe thủ công
-                            </h2>
-                            <p style="font-size: 12px; color: #64748b; margin: 0 0 12px; line-height: 1.4;">Chặn khách đặt xe trong thời gian xe đi bảo dưỡng, sửa chữa hoặc bạn có việc riêng.</p>
-
-                            <label for="blockStartDate" style="font-weight: 600; font-size: 12px; color: #475569; display: block; margin-bottom: 4px;">Từ ngày</label>
-                            <input id="blockStartDate" type="date" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; margin-bottom: 10px; box-sizing: border-box;">
-
-                            <label for="blockEndDate" style="font-weight: 600; font-size: 12px; color: #475569; display: block; margin-bottom: 4px;">Đến ngày</label>
-                            <input id="blockEndDate" type="date" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; margin-bottom: 10px; box-sizing: border-box;">
-
-                            <label for="blockReasonInput" style="font-weight: 600; font-size: 12px; color: #475569; display: block; margin-bottom: 4px;">Lý do khóa lịch</label>
-                            <select id="quickReasonSelect" style="width: 100%; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12.5px; margin-bottom: 8px; background: #fff; box-sizing: border-box;">
-                                <option value="Bảo dưỡng định kỳ">Bảo dưỡng định kỳ</option>
-                                <option value="Đi công tác / Việc riêng">Đi công tác / Việc riêng</option>
-                                <option value="Kiểm tra kỹ thuật định kỳ">Kiểm tra kỹ thuật định kỳ</option>
-                                <option value="Nghỉ lễ / Tết">Nghỉ lễ / Tết</option>
-                                <option value="custom">-- Nhập lý do khác --</option>
-                            </select>
-                            <input id="blockReasonInput" type="text" placeholder="Nhập lý do cụ thể..." value="Bảo dưỡng định kỳ" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; margin-bottom: 14px; box-sizing: border-box;">
-
-                            <button id="btnSubmitBlockSchedule" type="button" style="width: 100%; background: #ea580c; color: #fff; border: none; padding: 10px 14px; border-radius: 8px; font-weight: 700; font-size: 13.5px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: background 0.2s;">
-                                <i class="fa-solid fa-lock"></i> Xác nhận khóa lịch
-                            </button>
-                        </section>
-
-                        <section class="calendar-panel" aria-labelledby="blocked-list-title" style="padding: 14px;">
-                            <h2 id="blocked-list-title" style="margin: 0 0 10px; font-size: 14px; font-weight: 700; color: #1e293b; display: flex; align-items: center; justify-content: space-between;">
-                                <span><i class="fa-regular fa-calendar-xmark" style="color: #dc2626;"></i> Lịch đã tự khóa</span>
-                                <span id="blockedRangesCount" style="font-size: 12px; background: #fee2e2; color: #991b1b; padding: 1px 7px; border-radius: 10px;">0</span>
-                            </h2>
-                            <div id="blockedRangesList" style="display: flex; flex-direction: column; gap: 8px; max-height: 220px; overflow-y: auto;">
-                                <p style="font-size: 12.5px; color: #94a3b8; margin: 0;">Chưa có khoảng lịch bận nào.</p>
-                            </div>
-                        </section>
-
-                        <section class="calendar-panel calendar-legend" aria-labelledby="calendar-legend-title">
-                            <h2 id="calendar-legend-title">Chú thích màu lịch</h2>
-                            <ul>
-                                <li><span class="legend-dot" style="background: #ffffff; border: 1px solid #cbd5e1;"></span>Trống lịch (Sẵn sàng)</li>
-                                <li><span class="legend-dot" style="background: #dbeafe; border: 1px solid #93c5fd;"></span>Có đơn thuê (Booking)</li>
-                                <li><span class="legend-dot" style="background: #fee2e2; border: 1px solid #fca5a5;"></span>Chủ xe tự khóa (Bận)</li>
-                                <li><span class="legend-dot" style="background: #f1f5f9;"></span>Ngày đã qua</li>
-                            </ul>
-                        </section>
-                    </aside>
-
-                    <div class="calendar-main">
-                        <section class="calendar-panel calendar-schedule" aria-label="Lịch trống xe">
-                            <div class="calendar-month-controls">
-                                <button type="button" id="previousMonth" aria-label="Tháng trước"><i class="fa-solid fa-chevron-left"></i></button>
-                                <h3 id="calendarMonthLabel"></h3>
-                                <button type="button" id="nextMonth" aria-label="Tháng sau"><i class="fa-solid fa-chevron-right"></i></button>
-                            </div>
-                            <div class="calendar-weekdays" aria-hidden="true">
-                                <span>T2</span><span>T3</span><span>T4</span><span>T5</span><span>T6</span><span>T7</span><span>CN</span>
-                            </div>
-                            <div class="calendar-days" id="calendarDays" role="grid" aria-label="Các ngày trong tháng"></div>
-                        </section>
-                    </div>
                 </div>
             </section>
 
@@ -383,7 +293,7 @@
                                 <i class="fa-regular fa-file-lines"></i>
                             </div>
                             <div class="guide-info">
-                                <a href="javascript:void(0)" class="guide-link-title" id="open-process-modal">
+                                <a href="javascript:void(0)" class="guide-link-title" data-open-modal="process">
                                     Quy trình cho thuê xe <span class="guide-chevron">›</span>
                                 </a>
                                 <p class="guide-sub-gold">Cẩm nang cho thuê xe an toàn</p>
@@ -399,7 +309,7 @@
                             </div>
                             <div class="guide-info">
                                 <h2 class="guide-news-heading">Cập nhật thông tin mới</h2>
-                                <a href="javascript:void(0)" class="guide-news-link" id="open-decree-modal">
+                                <a href="javascript:void(0)" class="guide-news-link" data-open-modal="decree">
                                     <span class="news-bullet">•</span>
                                     <span class="news-text">Nghị định 336/2025/NĐ-CP (Hiệu lực từ 01/03/2026)</span>
                                     <span class="guide-chevron">›</span>
@@ -474,8 +384,8 @@
                     <h1 id="doanh-thu-title">Doanh thu cho thuê</h1>
                 </div>
 
-                <div class="management-card" style="padding: 24px;">
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px;">
+                <div class="soft-card-box" style="padding: 24px;">
+                    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 24px;">
                         <div style="background: #eff6ff; border-radius: 12px; padding: 18px; border: 1px solid #bfdbfe;">
                             <span style="font-size: 13px; color: #1e40af; font-weight: 600;">Tổng doanh thu (Gross)</span>
                             <h2 id="revenueGross" style="font-size: 24px; font-weight: 800; color: #1d4ed8; margin: 8px 0 0 0;">0 đ</h2>
