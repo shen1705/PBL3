@@ -6,11 +6,17 @@
     <style>
         body {
             background: #ffffff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
         }
         .guide-page {
+            width: 100%;
             max-width: 1060px;
             margin: 40px auto 80px;
             padding: 0 24px;
+            flex: 1 0 auto;
+            box-sizing: border-box;
         }
         .guide-page-title {
             font-size: 30px;
@@ -171,7 +177,6 @@
         <nav class="guide-nav" aria-label="Danh mục hướng dẫn">
             <button type="button" class="guide-nav-btn" data-guide-tab="general">Hướng dẫn chung</button>
             <button type="button" class="guide-nav-btn is-active" data-guide-tab="booking">Hướng dẫn đặt xe</button>
-            <button type="button" class="guide-nav-btn" data-guide-tab="payment">Hướng dẫn thanh toán</button>
             <button type="button" class="guide-nav-btn" data-guide-tab="policy">Quy chế hoạt động</button>
         </nav>
 
@@ -276,44 +281,7 @@
                 </div>
             </section>
 
-            <!-- 3. Hướng dẫn thanh toán -->
-            <section class="guide-panel" data-guide-panel="payment" hidden>
-                <h2 class="guide-section-title">Hướng dẫn thanh toán</h2>
-                <div class="guide-acc-list">
-                    <div class="guide-acc-item">
-                        <button type="button" class="guide-acc-btn" aria-expanded="false">
-                            <span>1. Cơ chế đặt cọc 25% &amp; tất toán 75% cuối chuyến</span>
-                            <span class="guide-acc-sign" aria-hidden="true">+</span>
-                        </button>
-                        <div class="guide-acc-body" hidden>
-                            <p>Khi gửi yêu cầu thuê, bạn thanh toán trước <strong>25% tiền cọc</strong> qua sàn AZU Car. Phần <strong>75% còn lại</strong> (cộng chi phí gia hạn nếu có) được thanh toán trực tuyến ở cuối chuyến trước khi chủ xe xác nhận hoàn tất nghiệm thu.</p>
-                        </div>
-                    </div>
-                    <div class="guide-acc-item">
-                        <button type="button" class="guide-acc-btn" aria-expanded="false">
-                            <span>2. Các phương thức thanh toán được hỗ trợ</span>
-                            <span class="guide-acc-sign" aria-hidden="true">+</span>
-                        </button>
-                        <div class="guide-acc-body" hidden>
-                            <ul>
-                                <li>Chuyển khoản ngân hàng nhanh qua mã <strong>VietQR</strong>.</li>
-                                <li>Thẻ thanh toán đã liên kết trong mục <strong>Cài đặt tài khoản → Thẻ thanh toán</strong>.</li>
-                            </ul>
-                        </div>
-                    </div>
-                    <div class="guide-acc-item">
-                        <button type="button" class="guide-acc-btn" aria-expanded="false">
-                            <span>3. Hoa hồng nền tảng &amp; đối soát chủ xe</span>
-                            <span class="guide-acc-sign" aria-hidden="true">+</span>
-                        </button>
-                        <div class="guide-acc-body" hidden>
-                            <p>Khi chuyến đi hoàn tất, sàn AZU Car trích <strong>5% hoa hồng dịch vụ</strong> và tự động chuyển <strong>95% doanh thu ròng</strong> về tài khoản của chủ xe.</p>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- 4. Quy chế hoạt động -->
+            <!-- 3. Quy chế hoạt động -->
             <section class="guide-panel" data-guide-panel="policy" hidden>
                 <h2 class="guide-section-title">Quy chế hoạt động</h2>
                 <div class="guide-acc-list">
