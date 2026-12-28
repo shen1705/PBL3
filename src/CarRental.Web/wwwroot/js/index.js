@@ -106,23 +106,21 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         if (returnTo && returnTo.startsWith('/')) {
-            window.location.assign(returnTo);
+            if (returnTo === window.location.pathname + window.location.search + window.location.hash) {
+                window.location.reload();
+            } else {
+                window.location.assign(returnTo);
+            }
             return;
         }
 
-        // redirect home
-        const cur = window.location.pathname.split('/').pop() || '';
-        if (cur !== '' && cur !== 'index.html') {
-            window.location.assign('/');
-            return;
-        }
-
-        renderSignedInAccount(displayName);
-        if (loginModal) loginModal.classList.remove('active');
-        if (registerModal) registerModal.classList.remove('active');
+        // Luôn reload trang để Razor (_Layout.cshtml) render đúng quyền Owner/Renter/Admin của tài khoản mới
+        const cleanUrl = window.location.pathname + window.location.search;
         if (window.location.hash === '#loginModal' || window.location.hash === '#registerModal') {
-            history.replaceState(null, '', window.location.pathname + window.location.search);
+            window.location.replace(cleanUrl);
+            return;
         }
+        window.location.reload();
     }
 
     // clear hash

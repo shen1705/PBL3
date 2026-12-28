@@ -65,7 +65,11 @@
             sessionStorage.removeItem(KEYS.returnTo);
             sessionStorage.setItem('azuCarPromptLogin', '1');
         } catch (e) {}
-        window.location.assign('/');
+        if (window.location.pathname === '/' && !window.location.search && !window.location.hash) {
+            window.location.reload();
+        } else {
+            window.location.replace('/');
+        }
         return false;
     }
 
@@ -281,7 +285,11 @@
         sessionStorage.removeItem(KEYS.licenseExpiryDate);
         sessionStorage.removeItem(KEYS.licenseImageFront);
         syncHeaderAuth();
-        window.location.assign('/');
+        if (window.location.pathname === '/' && !window.location.search && !window.location.hash) {
+            window.location.reload();
+        } else {
+            window.location.replace('/');
+        }
     }
 
     async function changePassword(currentPassword, newPassword, confirmPassword) {
