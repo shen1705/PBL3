@@ -501,12 +501,16 @@ public class VehicleService : IVehicleService
                 !string.IsNullOrEmpty(request.InsuranceImage) ||
                 !string.IsNullOrEmpty(request.InspectionCertImage))
             {
+                var regImg = ResolveAndSaveVehicleImage(ownerId, request.RegistrationCertImage, "doc-reg") ?? string.Empty;
+                var insImg = ResolveAndSaveVehicleImage(ownerId, request.InsuranceImage, "doc-ins") ?? string.Empty;
+                var inspImg = ResolveAndSaveVehicleImage(ownerId, request.InspectionCertImage, "doc-insp") ?? string.Empty;
+
                 vehicle.Document = new VehicleDocument
                 {
-                    RegistrationCertImage = request.RegistrationCertImage ?? string.Empty,
-                    InsuranceImage = request.InsuranceImage ?? string.Empty,
+                    RegistrationCertImage = regImg,
+                    InsuranceImage = insImg,
                     InsuranceExpiryDate = request.InsuranceExpiryDate ?? DateOnly.FromDateTime(_clock.UtcNow.AddYears(1)),
-                    InspectionCertImage = request.InspectionCertImage ?? string.Empty,
+                    InspectionCertImage = inspImg,
                     InspectionExpiryDate = request.InspectionExpiryDate ?? DateOnly.FromDateTime(_clock.UtcNow.AddYears(1))
                 };
             }
@@ -531,11 +535,14 @@ public class VehicleService : IVehicleService
             {
                 for (int i = 0; i < request.ImageUrls.Count; i++)
                 {
+                    var savedImg = ResolveAndSaveVehicleImage(ownerId, request.ImageUrls[i], $"car-{i + 1}");
+                    if (string.IsNullOrWhiteSpace(savedImg)) continue;
+
                     listing.Images.Add(new ListingImage
                     {
-                        ImagePath = request.ImageUrls[i].Trim(),
+                        ImagePath = savedImg,
                         SortOrder = i + 1,
-                        IsCover = i == 0
+                        IsCover = listing.Images.Count == 0
                     });
                 }
             }
@@ -597,11 +604,14 @@ public class VehicleService : IVehicleService
                 listing.Images.Clear();
                 for (int i = 0; i < request.ImageUrls.Count; i++)
                 {
+                    var savedImg = ResolveAndSaveVehicleImage(ownerId, request.ImageUrls[i], $"car-{i + 1}");
+                    if (string.IsNullOrWhiteSpace(savedImg)) continue;
+
                     listing.Images.Add(new ListingImage
                     {
-                        ImagePath = request.ImageUrls[i].Trim(),
+                        ImagePath = savedImg,
                         SortOrder = i + 1,
-                        IsCover = i == 0
+                        IsCover = listing.Images.Count == 0
                     });
                 }
             }
@@ -850,5 +860,47 @@ public class VehicleService : IVehicleService
             _logger.LogError(ex, "Lỗi khi lấy danh sách hãng xe");
             return ServiceResult<IReadOnlyList<string>>.Fail("Không thể lấy danh sách hãng xe.", ErrorCodes.Unexpected);
         }
+    }
+
+    private string? ResolveAndSaveVehicleImage(string ownerId, string? rawImage, string prefix)
+    {
+        if (string.IsNullOrWhiteSpace(rawImage))
+            return null;
+
+        var trimmed = rawImage.Trim();
+        if (trimmed.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase))
+        {
+            var commaIdx = trimmed.IndexOf(',');
+            if (commaIdx > 0)
+            {
+                var header = trimmed[..commaIdx].ToLowerInvariant();
+                var base64Data = trimmed[(commaIdx + 1)..];
+                var ext = header.Contains("png") ? "png" : header.Contains("webp") ? "webp" : "jpg";
+                try
+                {
+                    var bytes = Convert.FromBase64String(base64Data);
+                    var wwwrootPath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
+                    if (!Directory.Exists(wwwrootPath))
+                        wwwrootPath = Path.Combine(AppContext.BaseDirectory, "wwwroot");
+
+                    var uploadsDir = Path.Combine(wwwrootPath, "uploads", "vehicles");
+                    Directory.CreateDirectory(uploadsDir);
+
+                    var safeOwner = new string(ownerId.Where(c => char.IsLetterOrDigit(c) || c == '-' || c == '_').ToArray());
+                    if (safeOwner.Length > 16) safeOwner = safeOwner[..16];
+                    var shortGuid = Guid.NewGuid().ToString("N")[..8];
+                    var fileName = $"{prefix}-{safeOwner}-{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}-{shortGuid}.{ext}";
+                    File.WriteAllBytes(Path.Combine(uploadsDir, fileName), bytes);
+                    return $"/uploads/vehicles/{fileName}";
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Failed to save base64 vehicle image ({Prefix}) for owner {OwnerId}", prefix, ownerId);
+                    return null;
+                }
+            }
+        }
+
+        return trimmed.Length <= 255 ? trimmed : trimmed[..255];
     }
 }

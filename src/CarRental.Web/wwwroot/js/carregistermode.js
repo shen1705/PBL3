@@ -96,9 +96,81 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // open modal
-    function openRegistration() {
+    // render owner KYC gate banner when user has not been approved as Owner
+    function showOwnerKycGate(profile) {
+        const status = profile?.ownerApprovalStatus || '';
+        const isPending = status === 'Pending';
+        const isRejected = status === 'Rejected';
+
+        const title = isPending
+            ? 'Hồ sơ đăng ký chủ xe của bạn đang chờ Quản trị viên xét duyệt'
+            : isRejected
+                ? 'Hồ sơ đăng ký chủ xe trước đó bị từ chối'
+                : 'Bạn cần đăng ký hồ sơ chủ xe (CCCD) trước khi đăng ký xe';
+
+        const desc = isPending
+            ? `Hệ thống đã tiếp nhận hồ sơ CCCD (<code>${profile?.cccdNumber || '—'}</code>) của bạn. Sau khi Quản trị viên phê duyệt, bạn có thể quay lại đây để đăng ký xe cho thuê.`
+            : isRejected
+                ? `Lý do từ chối: <strong>${profile?.ownerRejectReason || 'Thông tin CCCD chưa hợp lệ'}</strong>. Vui lòng cập nhật và gửi lại hồ sơ chủ xe trước khi đăng ký xe.`
+                : 'Theo quy trình của AZU Car, bạn cần nộp hồ sơ định danh chủ xe (Số CCCD + ảnh CCCD mặt trước/sau) và được Quản trị viên phê duyệt trước khi tạo tin đăng xe mới.';
+
+        const ctaLabel = isPending ? 'Xem trạng thái hồ sơ chủ xe' : 'Đi tới đăng ký hồ sơ chủ xe (CCCD)';
+
+        let gateEl = document.getElementById('owner-kyc-gate-banner');
+        if (!gateEl) {
+            gateEl = document.createElement('section');
+            gateEl.id = 'owner-kyc-gate-banner';
+            gateEl.style.cssText = 'max-width:720px;margin:48px auto 72px;background:#ffffff;border:1px solid #e5e7eb;border-radius:6px;padding:32px;text-align:left;';
+            const mainEl = document.querySelector('.owner-register-main');
+            if (mainEl && mainEl.parentNode) {
+                mainEl.parentNode.insertBefore(gateEl, mainEl);
+            } else {
+                document.body.prepend(gateEl);
+            }
+        }
+
+        const statusTag = isPending ? 'Đang chờ duyệt' : isRejected ? 'Bị từ chối' : 'Yêu cầu định danh';
+
+        gateEl.innerHTML = `
+            <div style="font-size:12px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:${isRejected ? '#b91c1c' : isPending ? '#92400e' : '#008641'};margin-bottom:8px;">${statusTag}</div>
+            <h2 style="font-size:22px;font-weight:700;color:#111827;margin:0 0 10px 0;">${title}</h2>
+            <p style="font-size:14.5px;line-height:1.65;color:#4b5563;margin:0 0 22px 0;">${desc}</p>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                <a href="/become-owner#owner-kyc-section" style="display:inline-flex;align-items:center;height:40px;padding:0 18px;border-radius:6px;background:#1c2635;color:#ffffff;font-size:14px;font-weight:600;text-decoration:none;">
+                    ${ctaLabel}
+                </a>
+                <a href="/become-owner#owner-process-guide" style="display:inline-flex;align-items:center;height:40px;padding:0 18px;border-radius:6px;border:1px solid #d1d5db;background:#ffffff;color:#111827;font-size:14px;font-weight:600;text-decoration:none;">
+                    Xem quy trình đăng ký chủ xe
+                </a>
+            </div>
+        `;
+        gateEl.hidden = false;
+
+        document.querySelector('.owner-register-main')?.setAttribute('hidden', '');
+        if (registrationOverlay) {
+            registrationOverlay.hidden = true;
+        }
+    }
+
+    // open modal (with owner approval pre-check)
+    async function openRegistration() {
         if (window.AzuStore && !window.AzuStore.requireLogin()) return;
+
+        try {
+            const res = await fetch('/api/auth/me', { credentials: 'include' });
+            if (!res.ok) {
+                if (window.AzuStore?.requireLogin) window.AzuStore.requireLogin();
+                return;
+            }
+            const json = await res.json();
+            const profile = json?.data || json;
+            if (profile?.ownerApprovalStatus !== 'Approved') {
+                showOwnerKycGate(profile);
+                return;
+            }
+        } catch {
+            // fallback to backend validation if network fails
+        }
 
         // prefill info
         const displayName = sessionStorage.getItem('azuCarDisplayName');

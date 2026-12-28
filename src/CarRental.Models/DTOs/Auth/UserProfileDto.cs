@@ -21,8 +21,11 @@ public class UserProfileDto
     // Owner Profile
     public bool HasOwnerProfile { get; set; }
     public string? CccdNumber { get; set; }
+    public string? CccdImageFront { get; set; }
+    public string? CccdImageBack { get; set; }
     public string? OwnerApprovalStatus { get; set; }
     public string? OwnerAccessStatus { get; set; }
+    public string? OwnerRejectReason { get; set; }
 
     // Sanction
     public bool IsSanctioned { get; set; }

@@ -299,8 +299,11 @@ public class AuthService : IAuthService
             LicenseExpiryDate = user.DriverLicense?.ExpiryDate,
             HasOwnerProfile = user.OwnerProfile != null,
             CccdNumber = user.OwnerProfile?.CccdNumber,
+            CccdImageFront = user.OwnerProfile?.CccdImageFront,
+            CccdImageBack = user.OwnerProfile?.CccdImageBack,
             OwnerApprovalStatus = user.OwnerProfile?.ApprovalStatus,
             OwnerAccessStatus = user.OwnerProfile?.AccessStatus,
+            OwnerRejectReason = user.OwnerProfile?.RejectReason,
             IsSanctioned = sanction != null,
             ActiveSanctionType = sanction?.SanctionType,
             SanctionReason = sanction?.Reason,
@@ -388,6 +391,106 @@ public class AuthService : IAuthService
                     _logger.LogWarning(ex, "Failed to save base64 driver license image for user {UserId}", userId);
                     var safeName = string.IsNullOrWhiteSpace(userName) ? "renter1" : userName.ToLowerInvariant();
                     return $"/seed/license-{safeName}.jpg";
+                }
+            }
+        }
+
+        return trimmed.Length <= 255 ? trimmed : trimmed[..255];
+    }
+
+    public async Task<ServiceResult<bool>> RegisterOwnerProfileAsync(string userId, RegisterOwnerProfileRequest request, CancellationToken ct = default)
+    {
+        var user = await _userManager.FindByIdAsync(userId);
+        if (user == null)
+            return ServiceResult<bool>.Fail("Không tìm thấy thông tin tài khoản.", "USER_NOT_FOUND");
+
+        var sanction = await GetActiveSanctionAsync(userId, ct);
+        if (sanction != null)
+            return ServiceResult<bool>.Fail("Tài khoản của bạn đang chịu chế tài vi phạm nên không thể đăng ký làm chủ xe.", "ACCOUNT_SANCTIONED");
+
+        var cleanCccd = request.CccdNumber.Trim();
+        var duplicateCccd = await _db.OwnerProfiles.AsNoTracking()
+            .AnyAsync(o => o.CccdNumber == cleanCccd && o.UserId != userId, ct);
+        if (duplicateCccd)
+            return ServiceResult<bool>.Fail("Số CCCD này đã được đăng ký cho một tài khoản chủ xe khác.", "CCCD_CONFLICT");
+
+        var existing = await _db.OwnerProfiles.FirstOrDefaultAsync(o => o.UserId == userId, ct);
+        if (existing != null && existing.ApprovalStatus == OwnerApprovalStatuses.Approved)
+        {
+            return ServiceResult<bool>.Success(true, "Hồ sơ chủ xe của bạn đã được phê duyệt.");
+        }
+
+        var frontPath = ResolveAndSaveCccdImage(userId, request.CccdImageFront, "front");
+        var backPath = ResolveAndSaveCccdImage(userId, request.CccdImageBack, "back");
+
+        if (string.IsNullOrWhiteSpace(frontPath) || string.IsNullOrWhiteSpace(backPath))
+            return ServiceResult<bool>.Fail("Vui lòng cung cấp đầy đủ ảnh CCCD mặt trước và mặt sau hợp lệ.", "VALIDATION_FAILED");
+
+        if (existing == null)
+        {
+            existing = new OwnerProfile
+            {
+                UserId = userId,
+                CccdNumber = cleanCccd,
+                CccdImageFront = frontPath,
+                CccdImageBack = backPath,
+                ApprovalStatus = OwnerApprovalStatuses.Pending,
+                AccessStatus = OwnerAccessStatuses.Inactive,
+                SubmittedAt = _clock.UtcNow
+            };
+            _db.OwnerProfiles.Add(existing);
+        }
+        else
+        {
+            existing.CccdNumber = cleanCccd;
+            existing.CccdImageFront = frontPath;
+            existing.CccdImageBack = backPath;
+            existing.ApprovalStatus = OwnerApprovalStatuses.Pending;
+            existing.AccessStatus = OwnerAccessStatuses.Inactive;
+            existing.RejectReason = null;
+            existing.ReviewedBy = null;
+            existing.ReviewedAt = null;
+            existing.SubmittedAt = _clock.UtcNow;
+        }
+
+        await _db.SaveChangesAsync(ct);
+        _logger.LogInformation("Owner profile submitted for user {UserId}, awaiting admin approval.", userId);
+        return ServiceResult<bool>.Success(true, "Đã gửi hồ sơ đăng ký chủ xe (CCCD) thành công. Hồ sơ đang chờ Quản trị viên xét duyệt.");
+    }
+
+    private string? ResolveAndSaveCccdImage(string userId, string? rawImage, string side)
+    {
+        if (string.IsNullOrWhiteSpace(rawImage))
+            return null;
+
+        var trimmed = rawImage.Trim();
+        if (trimmed.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase))
+        {
+            var commaIdx = trimmed.IndexOf(',');
+            if (commaIdx > 0)
+            {
+                var header = trimmed[..commaIdx].ToLowerInvariant();
+                var base64Data = trimmed[(commaIdx + 1)..];
+                var ext = header.Contains("png") ? "png" : header.Contains("webp") ? "webp" : "jpg";
+                try
+                {
+                    var bytes = Convert.FromBase64String(base64Data);
+                    var wwwrootPath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
+                    if (!Directory.Exists(wwwrootPath))
+                        wwwrootPath = Path.Combine(AppContext.BaseDirectory, "wwwroot");
+
+                    var uploadsDir = Path.Combine(wwwrootPath, "uploads", "cccd");
+                    Directory.CreateDirectory(uploadsDir);
+
+                    var safeId = new string(userId.Where(c => char.IsLetterOrDigit(c) || c == '-' || c == '_').ToArray());
+                    var fileName = $"cccd-{side}-{safeId}-{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}.{ext}";
+                    File.WriteAllBytes(Path.Combine(uploadsDir, fileName), bytes);
+                    return $"/uploads/cccd/{fileName}";
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Failed to save base64 CCCD {Side} image for user {UserId}", side, userId);
+                    return null;
                 }
             }
         }

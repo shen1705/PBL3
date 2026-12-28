@@ -1177,7 +1177,7 @@ function applyRolePermissions() {
 
     if (!isOwner) {
 
-        if (!currentHash || ownerSections.includes(currentHash)) {
+        if (document.getElementById('cam-nang-content') && (!currentHash || ownerSections.includes(currentHash))) {
 
             switchSection('cam-nang');
 

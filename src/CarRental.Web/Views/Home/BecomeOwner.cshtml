@@ -37,44 +37,46 @@
     @if (!isOwner)
     {
         <style>
-            .workspace { display: block !important; background: #f3f4f6; }
-            .workspace .main-area { max-width: 1080px; margin: 0 auto; padding: 36px 20px 64px !important; width: 100%; }
+            .workspace { display: block !important; background: #ffffff; }
+            .workspace .main-area { max-width: 1040px; margin: 0 auto; padding: 40px 24px 72px !important; width: 100%; }
             .renter-become-hero {
                 display: grid;
                 grid-template-columns: 1.05fr 1fr;
-                gap: 32px;
-                align-items: center;
-                margin-bottom: 24px;
+                gap: 40px;
+                align-items: start;
+                padding-bottom: 36px;
+                border-bottom: 1px solid #e5e7eb;
+                margin-bottom: 36px;
             }
-            .renter-become-hero h1 { font-size: 32px; font-weight: 800; line-height: 1.25; color: #1c2635; margin-bottom: 12px; }
-            .renter-become-hero h1 span { color: #00a550; }
+            .renter-become-hero h1 { font-size: 30px; font-weight: 800; line-height: 1.28; letter-spacing: -0.02em; color: #111827; margin-bottom: 12px; }
+            .renter-become-hero h1 span { color: #008641; }
             .renter-become-ref {
                 background: #ffffff;
                 border: 1px solid #e5e7eb;
-                border-radius: 16px;
-                padding: 22px 24px;
-                box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+                border-radius: 6px;
+                padding: 20px 22px;
             }
             .renter-ref-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
-            .renter-ref-box { border: 1px solid #e5e7eb; border-radius: 10px; padding: 10px 12px; background: #f8fafc; }
-            .renter-ref-box strong { display: block; font-size: 13px; color: #1e293b; margin-bottom: 2px; }
+            .renter-ref-box { border: 1px solid #e5e7eb; border-radius: 4px; padding: 10px 12px; background: #ffffff; }
+            .renter-ref-box strong { display: block; font-size: 13px; color: #111827; margin-bottom: 2px; }
             .renter-ref-box span { font-size: 12.5px; font-weight: 700; color: #008641; }
             .btn-register-navy {
                 display: inline-flex;
                 align-items: center;
                 gap: 8px;
-                height: 44px;
-                padding: 0 24px;
-                border-radius: 999px;
-                background: #0b2d4d;
+                height: 42px;
+                padding: 0 20px;
+                border-radius: 6px;
+                background: #1c2635;
                 color: #ffffff !important;
                 font-size: 14px;
-                font-weight: 700;
+                font-weight: 600;
                 text-decoration: none;
-                border: none;
+                border: 1px solid #1c2635;
+                cursor: pointer;
                 transition: background 0.15s ease;
             }
-            .btn-register-navy:hover { background: #071e35; }
+            .btn-register-navy:hover { background: #111827; }
             .renter-guide-inline {
                 margin-top: 18px;
                 padding-top: 16px;
@@ -82,8 +84,8 @@
             }
             .renter-guide-inline h2.renter-guide-heading {
                 font-size: 15px;
-                font-weight: 800;
-                color: #1c2635;
+                font-weight: 700;
+                color: #111827;
                 margin-bottom: 10px;
             }
             .renter-guide-inline .guide-list {
@@ -92,7 +94,179 @@
             .renter-guide-inline .guide-item {
                 padding: 6px 0;
             }
-            @@media (max-width: 900px) { .renter-become-hero { grid-template-columns: 1fr; } }
+            .owner-process-card {
+                background: transparent;
+                padding: 0 0 36px 0;
+                margin-bottom: 36px;
+                border-bottom: 1px solid #e5e7eb;
+            }
+            .owner-kyc-card {
+                background: #ffffff;
+                border: 1px solid #e5e7eb;
+                border-radius: 6px;
+                padding: 24px 26px;
+                margin-bottom: 24px;
+            }
+            .owner-process-header {
+                margin-bottom: 20px;
+            }
+            .owner-process-header h2,
+            .owner-kyc-header h2 {
+                font-size: 20px;
+                font-weight: 700;
+                letter-spacing: -0.015em;
+                color: #111827;
+                margin: 0 0 6px 0;
+            }
+            .owner-process-header p,
+            .owner-kyc-header p {
+                font-size: 14px;
+                color: #6b7280;
+                margin: 0;
+                line-height: 1.6;
+            }
+            .owner-process-grid {
+                display: grid;
+                grid-template-columns: repeat(4, 1fr);
+                gap: 20px;
+            }
+            .owner-process-step {
+                border-top: 2px solid #1c2635;
+                padding: 14px 0 0 0;
+                background: transparent;
+            }
+            .owner-process-num {
+                display: block;
+                font-size: 12px;
+                font-weight: 700;
+                letter-spacing: 0.06em;
+                color: #008641;
+                margin-bottom: 6px;
+            }
+            .owner-process-step h3 {
+                font-size: 15px;
+                font-weight: 700;
+                color: #111827;
+                margin: 0 0 6px 0;
+            }
+            .owner-process-step p {
+                font-size: 13.5px;
+                line-height: 1.6;
+                color: #4b5563;
+                margin: 0;
+            }
+            .owner-kyc-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: flex-start;
+                gap: 12px;
+                flex-wrap: wrap;
+                margin-bottom: 20px;
+                padding-bottom: 16px;
+                border-bottom: 1px solid #e5e7eb;
+            }
+            .kyc-status-badge {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                padding: 4px 10px;
+                border-radius: 4px;
+                font-size: 12.5px;
+                font-weight: 600;
+                background: #ffffff;
+                border: 1px solid #d1d5db;
+                color: #374151;
+            }
+            .kyc-status-badge.is-none { border-color: #d1d5db; color: #4b5563; }
+            .kyc-status-badge.is-pending { border-color: #d97706; color: #92400e; }
+            .kyc-status-badge.is-approved { border-color: #008641; color: #008641; }
+            .kyc-status-badge.is-rejected { border-color: #dc2626; color: #b91c1c; }
+            .kyc-alert-box {
+                border-radius: 4px;
+                padding: 14px 16px;
+                margin-bottom: 18px;
+                font-size: 14px;
+                line-height: 1.6;
+                background: #ffffff;
+                border: 1px solid #e5e7eb;
+                color: #374151;
+            }
+            .kyc-alert-box.is-pending { border-color: #d97706; color: #1f2937; }
+            .kyc-alert-box.is-approved { border-color: #008641; color: #1f2937; }
+            .kyc-alert-box.is-rejected { border-color: #dc2626; color: #991b1b; }
+            .kyc-alert-box.is-guest { border-color: #d1d5db; color: #374151; }
+            .kyc-form-grid {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 16px;
+            }
+            .kyc-field {
+                display: flex;
+                flex-direction: column;
+                gap: 6px;
+            }
+            .kyc-field.is-full {
+                grid-column: 1 / -1;
+            }
+            .kyc-field label {
+                font-size: 13.5px;
+                font-weight: 600;
+                color: #111827;
+            }
+            .kyc-field input[type="text"] {
+                height: 40px;
+                padding: 0 12px;
+                border: 1px solid #d1d5db;
+                border-radius: 4px;
+                font-size: 14px;
+                color: #111827;
+                background: #ffffff;
+            }
+            .kyc-field input[type="text"]:focus {
+                outline: none;
+                border-color: #1c2635;
+            }
+            .kyc-upload-box {
+                border: 1px solid #d1d5db;
+                border-radius: 4px;
+                padding: 16px;
+                background: #ffffff;
+                text-align: center;
+                cursor: pointer;
+                transition: border-color 0.15s ease;
+            }
+            .kyc-upload-box:hover {
+                border-color: #1c2635;
+            }
+            .kyc-upload-preview {
+                width: 100%;
+                max-height: 170px;
+                object-fit: cover;
+                border-radius: 4px;
+                margin-top: 10px;
+                border: 1px solid #e5e7eb;
+            }
+            .kyc-actions {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                flex-wrap: wrap;
+                margin-top: 18px;
+            }
+            .kyc-feedback {
+                font-size: 13.5px;
+                font-weight: 600;
+            }
+            .kyc-feedback.is-error { color: #dc2626; }
+            .kyc-feedback.is-success { color: #008641; }
+            @@media (max-width: 900px) {
+                .renter-become-hero { grid-template-columns: 1fr; }
+                .owner-process-grid { grid-template-columns: 1fr 1fr; }
+                .kyc-form-grid { grid-template-columns: 1fr; }
+            }
+            @@media (max-width: 560px) {
+                .owner-process-grid { grid-template-columns: 1fr; }
+            }
         </style>
     }
 }
@@ -128,8 +302,8 @@
                             <div style="font-size:13px;font-weight:700;color:#1e293b;margin-bottom:6px;">Số ngày cho thuê mỗi tháng: <span id="renterEstDaysBadge">10 ngày</span></div>
                             <input type="range" id="renterEstDaysSlider" min="1" max="25" value="10" style="width:100%;max-width:360px;accent-color:#00a550;">
                         </div>
-                        <a href="/carregistermode?start=true" class="btn-register-navy">
-                            <i class="fa-solid fa-plus"></i> Bắt đầu đăng ký xe
+                        <a href="#owner-kyc-section" id="heroBecomeOwnerCta" class="btn-register-navy">
+                            <span id="heroBecomeOwnerCtaText">Đăng ký hồ sơ chủ xe (CCCD)</span>
                         </a>
                     </div>
                     <div class="renter-become-ref">
@@ -175,6 +349,84 @@
                         </div>
                     </div>
                 </section>
+
+                <!-- Hướng dẫn quy trình đăng ký chủ xe (4 bước) -->
+                <section class="owner-process-card" id="owner-process-guide" aria-labelledby="ownerProcessTitle">
+                    <div class="owner-process-header">
+                        <h2 id="ownerProcessTitle">Quy trình đăng ký trở thành chủ xe</h2>
+                        <p>Để đảm bảo an toàn và minh bạch cho cả chủ xe và khách thuê, bạn cần hoàn tất định danh chủ xe (CCCD) và được Quản trị viên phê duyệt trước khi đăng ký xe cho thuê.</p>
+                    </div>
+                    <div class="owner-process-grid">
+                        <div class="owner-process-step">
+                            <span class="owner-process-num">BƯỚC 01</span>
+                            <h3>Đăng nhập tài khoản</h3>
+                            <p>Đăng ký hoặc đăng nhập tài khoản khách hàng trên hệ thống AZU Car.</p>
+                        </div>
+                        <div class="owner-process-step">
+                            <span class="owner-process-num">BƯỚC 02</span>
+                            <h3>Nộp hồ sơ CCCD</h3>
+                            <p>Nhập số CCCD/CMND (9–12 số) và tải lên ảnh chụp rõ nét mặt trước &amp; mặt sau CCCD ngay bên dưới.</p>
+                        </div>
+                        <div class="owner-process-step">
+                            <span class="owner-process-num">BƯỚC 03</span>
+                            <h3>Chờ Quản trị viên duyệt</h3>
+                            <p>Đội ngũ AZU Car kiểm tra, xác thực thông tin định danh và kích hoạt quyền <strong>Chủ xe</strong> cho tài khoản của bạn.</p>
+                        </div>
+                        <div class="owner-process-step">
+                            <span class="owner-process-num">BƯỚC 04</span>
+                            <h3>Đăng ký xe &amp; cho thuê</h3>
+                            <p>Sau khi hồ sơ chủ xe được duyệt, bạn tiến hành đăng ký thông tin xe, ảnh xe để bắt đầu nhận chuyến và thu nhập.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Biểu mẫu & Trạng thái Hồ sơ đăng ký chủ xe (CCCD) -->
+                <section class="owner-kyc-card" id="owner-kyc-section" aria-labelledby="ownerKycTitle">
+                    <div class="owner-kyc-header">
+                        <div>
+                            <h2 id="ownerKycTitle">Hồ sơ đăng ký chủ xe (Định danh CCCD)</h2>
+                            <p>Hoàn tất bước bắt buộc này trước khi tạo tin đăng xe mới trên AZU Car.</p>
+                        </div>
+                        <span id="ownerKycStatusBadge" class="kyc-status-badge is-none">Chưa đăng ký</span>
+                    </div>
+
+                    <div id="ownerKycStatusBox" class="kyc-alert-box is-guest" hidden></div>
+
+                    <form id="ownerKycForm" novalidate hidden>
+                        <div class="kyc-form-grid">
+                            <div class="kyc-field is-full">
+                                <label for="kycCccdNumber">Số CCCD / CMND <span style="color:#dc2626;">*</span></label>
+                                <input type="text" id="kycCccdNumber" name="cccdNumber" inputmode="numeric" maxlength="12" placeholder="Ví dụ: 001095012345 (9–12 chữ số)" required>
+                            </div>
+
+                            <div class="kyc-field">
+                                <label for="kycCccdFrontFile">Ảnh CCCD mặt trước <span style="color:#dc2626;">*</span></label>
+                                <label class="kyc-upload-box" for="kycCccdFrontFile">
+                                    <div style="font-size:13.5px;font-weight:600;color:#111827;">Chọn ảnh mặt trước CCCD</div>
+                                    <div style="font-size:12px;color:#6b7280;margin-top:4px;">Định dạng JPG, PNG, WEBP</div>
+                                    <input type="file" id="kycCccdFrontFile" accept="image/*" style="display:none;">
+                                    <img id="kycCccdFrontPreview" class="kyc-upload-preview" alt="Xem trước CCCD mặt trước" hidden>
+                                </label>
+                            </div>
+
+                            <div class="kyc-field">
+                                <label for="kycCccdBackFile">Ảnh CCCD mặt sau <span style="color:#dc2626;">*</span></label>
+                                <label class="kyc-upload-box" for="kycCccdBackFile">
+                                    <div style="font-size:13.5px;font-weight:600;color:#111827;">Chọn ảnh mặt sau CCCD</div>
+                                    <div style="font-size:12px;color:#6b7280;margin-top:4px;">Định dạng JPG, PNG, WEBP</div>
+                                    <input type="file" id="kycCccdBackFile" accept="image/*" style="display:none;">
+                                    <img id="kycCccdBackPreview" class="kyc-upload-preview" alt="Xem trước CCCD mặt sau" hidden>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="kyc-actions">
+                            <button type="submit" id="ownerKycSubmitBtn" class="btn-register-navy">Gửi hồ sơ xét duyệt chủ xe</button>
+                            <span id="ownerKycFeedback" class="kyc-feedback" role="status"></span>
+                        </div>
+                    </form>
+                </section>
+
                 <script>
                     document.getElementById('renterEstDaysSlider')?.addEventListener('input', function (e) {
                         const d = Number(e.target.value);
@@ -182,6 +434,218 @@
                         document.getElementById('renterEstDaysBadge').textContent = d + ' ngày';
                         document.getElementById('renterEstMoney').textContent = (d * 950000).toLocaleString('vi-VN') + 'đ';
                     });
+
+                    (function initOwnerKycRegistration() {
+                        const heroCta = document.getElementById('heroBecomeOwnerCta');
+                        const heroCtaText = document.getElementById('heroBecomeOwnerCtaText');
+                        const badgeEl = document.getElementById('ownerKycStatusBadge');
+                        const statusBox = document.getElementById('ownerKycStatusBox');
+                        const form = document.getElementById('ownerKycForm');
+                        const cccdInput = document.getElementById('kycCccdNumber');
+                        const frontFileInput = document.getElementById('kycCccdFrontFile');
+                        const backFileInput = document.getElementById('kycCccdBackFile');
+                        const frontPreview = document.getElementById('kycCccdFrontPreview');
+                        const backPreview = document.getElementById('kycCccdBackPreview');
+                        const submitBtn = document.getElementById('ownerKycSubmitBtn');
+                        const feedbackEl = document.getElementById('ownerKycFeedback');
+
+                        let frontImageData = '';
+                        let backImageData = '';
+
+                        function setFeedback(msg, isError) {
+                            if (!feedbackEl) return;
+                            feedbackEl.textContent = msg || '';
+                            feedbackEl.className = 'kyc-feedback ' + (isError ? 'is-error' : 'is-success');
+                        }
+
+                        function readFileAsDataUrl(file, onDone) {
+                            if (!file) return;
+                            const reader = new FileReader();
+                            reader.onload = () => onDone(typeof reader.result === 'string' ? reader.result : '');
+                            reader.readAsDataURL(file);
+                        }
+
+                        frontFileInput?.addEventListener('change', (e) => {
+                            const file = e.target.files?.[0];
+                            if (!file) return;
+                            readFileAsDataUrl(file, (dataUrl) => {
+                                frontImageData = dataUrl;
+                                if (frontPreview) {
+                                    frontPreview.src = dataUrl;
+                                    frontPreview.hidden = false;
+                                }
+                            });
+                        });
+
+                        backFileInput?.addEventListener('change', (e) => {
+                            const file = e.target.files?.[0];
+                            if (!file) return;
+                            readFileAsDataUrl(file, (dataUrl) => {
+                                backImageData = dataUrl;
+                                if (backPreview) {
+                                    backPreview.src = dataUrl;
+                                    backPreview.hidden = false;
+                                }
+                            });
+                        });
+
+                        function renderState(profile, isLoggedIn) {
+                            if (!isLoggedIn) {
+                                badgeEl.className = 'kyc-status-badge is-none';
+                                badgeEl.innerHTML = 'Cần đăng nhập';
+                                statusBox.hidden = false;
+                                statusBox.className = 'kyc-alert-box is-guest';
+                                statusBox.innerHTML = 'Vui lòng <strong>đăng nhập tài khoản AZU Car</strong> để gửi hồ sơ đăng ký chủ xe (CCCD). ' +
+                                    '<div style="margin-top:10px;"><button type="button" id="kycLoginPromptBtn" class="btn-register-navy" style="height:36px;padding:0 16px;font-size:13px;">Đăng nhập ngay</button></div>';
+                                form.hidden = true;
+
+                                heroCta.setAttribute('href', '#owner-kyc-section');
+                                heroCtaText.textContent = 'Đăng nhập để đăng ký chủ xe';
+                                heroCta.onclick = (ev) => {
+                                    ev.preventDefault();
+                                    if (window.AzuStore?.requireLogin) window.AzuStore.requireLogin();
+                                };
+                                document.getElementById('kycLoginPromptBtn')?.addEventListener('click', () => {
+                                    if (window.AzuStore?.requireLogin) window.AzuStore.requireLogin();
+                                });
+                                return;
+                            }
+
+                            heroCta.onclick = null;
+                            const status = profile?.ownerApprovalStatus || '';
+
+                            if (status === 'Approved') {
+                                badgeEl.className = 'kyc-status-badge is-approved';
+                                badgeEl.innerHTML = 'Đã được phê duyệt';
+                                statusBox.hidden = false;
+                                statusBox.className = 'kyc-alert-box is-approved';
+                                statusBox.innerHTML = '<strong>Hồ sơ chủ xe của bạn đã được Quản trị viên phê duyệt.</strong> (Số CCCD: <code>' + (profile.cccdNumber || '—') + '</code>). Bạn đã có thể bắt đầu đăng ký xe cho thuê ngay bây giờ.' +
+                                    '<div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;">' +
+                                    '<a href="/carregistermode?start=true" class="btn-register-navy" style="height:36px;padding:0 16px;font-size:13px;">Bắt đầu đăng ký xe</a>' +
+                                    '<a href="/owner" class="btn-register-navy" style="height:36px;padding:0 16px;font-size:13px;background:#ffffff;color:#111827 !important;border-color:#d1d5db;">Vào trang Quản lý xe</a>' +
+                                    '</div>';
+                                form.hidden = true;
+                                heroCta.setAttribute('href', '/carregistermode?start=true');
+                                heroCtaText.textContent = 'Bắt đầu đăng ký xe';
+                                return;
+                            }
+
+                            if (status === 'Pending') {
+                                badgeEl.className = 'kyc-status-badge is-pending';
+                                badgeEl.innerHTML = 'Đang chờ xét duyệt';
+                                statusBox.hidden = false;
+                                statusBox.className = 'kyc-alert-box is-pending';
+                                statusBox.innerHTML = '<strong>Hồ sơ đăng ký chủ xe của bạn đang chờ Quản trị viên xét duyệt.</strong><br>' +
+                                    'Số CCCD đã nộp: <code>' + (profile.cccdNumber || '—') + '</code>. Sau khi được phê duyệt, bạn sẽ có thể đăng ký xe mới và quản lý cho thuê.' +
+                                    '<div style="margin-top:10px;"><button type="button" id="kycEditPendingBtn" style="border:1px solid #d1d5db;background:#ffffff;color:#111827;border-radius:4px;padding:6px 12px;font-size:12.5px;font-weight:600;cursor:pointer;">Cập nhật lại hồ sơ CCCD</button></div>';
+                                form.hidden = true;
+                                heroCta.setAttribute('href', '#owner-kyc-section');
+                                heroCtaText.textContent = 'Hồ sơ đang chờ duyệt';
+
+                                if (profile.cccdNumber && cccdInput) cccdInput.value = profile.cccdNumber;
+                                if (profile.cccdImageFront && frontPreview) {
+                                    frontImageData = profile.cccdImageFront;
+                                    frontPreview.src = profile.cccdImageFront;
+                                    frontPreview.hidden = false;
+                                }
+                                if (profile.cccdImageBack && backPreview) {
+                                    backImageData = profile.cccdImageBack;
+                                    backPreview.src = profile.cccdImageBack;
+                                    backPreview.hidden = false;
+                                }
+                                document.getElementById('kycEditPendingBtn')?.addEventListener('click', () => {
+                                    form.hidden = false;
+                                    cccdInput?.focus();
+                                });
+                                return;
+                            }
+
+                            if (status === 'Rejected') {
+                                badgeEl.className = 'kyc-status-badge is-rejected';
+                                badgeEl.innerHTML = 'Hồ sơ bị từ chối';
+                                statusBox.hidden = false;
+                                statusBox.className = 'kyc-alert-box is-rejected';
+                                statusBox.innerHTML = '<strong>Hồ sơ chủ xe trước đó bị từ chối.</strong> Lý do: <em>' + (profile.ownerRejectReason || 'Thông tin CCCD chưa hợp lệ hoặc ảnh chưa rõ nét') + '</em>. Vui lòng kiểm tra và gửi lại hồ sơ bên dưới.';
+                                form.hidden = false;
+                                heroCta.setAttribute('href', '#owner-kyc-section');
+                                heroCtaText.textContent = 'Gửi lại hồ sơ chủ xe (CCCD)';
+                                if (profile.cccdNumber && cccdInput) cccdInput.value = profile.cccdNumber;
+                                return;
+                            }
+
+                            // Chưa có hồ sơ chủ xe
+                            badgeEl.className = 'kyc-status-badge is-none';
+                            badgeEl.innerHTML = 'Chưa nộp hồ sơ';
+                            statusBox.hidden = true;
+                            form.hidden = false;
+                            heroCta.setAttribute('href', '#owner-kyc-section');
+                            heroCtaText.textContent = 'Đăng ký hồ sơ chủ xe (CCCD)';
+                        }
+
+                        async function loadOwnerProfileStatus() {
+                            try {
+                                const res = await fetch('/api/auth/me', { credentials: 'include' });
+                                if (!res.ok) {
+                                    renderState(null, false);
+                                    return;
+                                }
+                                const json = await res.json();
+                                const profile = json?.data || json;
+                                renderState(profile, true);
+                            } catch {
+                                renderState(null, false);
+                            }
+                        }
+
+                        form?.addEventListener('submit', async (e) => {
+                            e.preventDefault();
+                            setFeedback('', false);
+
+                            const cccdNumber = (cccdInput?.value || '').trim();
+                            if (!/^\d{9,12}$/.test(cccdNumber)) {
+                                setFeedback('Số CCCD/CMND phải gồm từ 9 đến 12 chữ số.', true);
+                                cccdInput?.focus();
+                                return;
+                            }
+                            if (!frontImageData) {
+                                setFeedback('Vui lòng tải ảnh mặt trước CCCD.', true);
+                                return;
+                            }
+                            if (!backImageData) {
+                                setFeedback('Vui lòng tải ảnh mặt sau CCCD.', true);
+                                return;
+                            }
+
+                            submitBtn.disabled = true;
+                            submitBtn.textContent = 'Đang gửi hồ sơ...';
+                            try {
+                                const res = await fetch('/api/auth/owner-profile', {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    credentials: 'include',
+                                    body: JSON.stringify({
+                                        cccdNumber,
+                                        cccdImageFront: frontImageData,
+                                        cccdImageBack: backImageData
+                                    })
+                                });
+                                const json = await res.json().catch(() => ({}));
+                                if (!res.ok || json.isSuccess === false) {
+                                    setFeedback(json.message || 'Không thể gửi hồ sơ chủ xe. Vui lòng thử lại.', true);
+                                } else {
+                                    setFeedback(json.message || 'Đã gửi hồ sơ đăng ký chủ xe thành công!', false);
+                                    await loadOwnerProfileStatus();
+                                }
+                            } catch {
+                                setFeedback('Lỗi kết nối máy chủ. Vui lòng thử lại.', true);
+                            } finally {
+                                submitBtn.disabled = false;
+                                submitBtn.textContent = 'Gửi hồ sơ xét duyệt chủ xe';
+                            }
+                        });
+
+                        document.addEventListener('DOMContentLoaded', loadOwnerProfileStatus);
+                    })();
                 </script>
             }
             <!-- section car list -->

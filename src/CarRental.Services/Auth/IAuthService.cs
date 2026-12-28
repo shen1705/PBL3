@@ -14,5 +14,6 @@ public interface IAuthService
     Task<ServiceResult<UserProfileDto>> GetCurrentUserProfileAsync(CancellationToken ct = default);
     Task<ServiceResult<UserProfileDto>> GetUserProfileByIdAsync(string userId, CancellationToken ct = default);
     Task<ServiceResult<bool>> UpdateDriverLicenseAsync(string userId, UpdateDriverLicenseRequest request, CancellationToken ct = default);
+    Task<ServiceResult<bool>> RegisterOwnerProfileAsync(string userId, RegisterOwnerProfileRequest request, CancellationToken ct = default);
     Task<AccountSanction?> GetActiveSanctionAsync(string userId, CancellationToken ct = default);
 }
