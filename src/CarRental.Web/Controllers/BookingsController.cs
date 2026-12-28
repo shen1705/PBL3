@@ -409,7 +409,7 @@ public class BookingsController : ControllerBase
     // Thanh toán phần còn lại cuối chuyến
     [Authorize]
     [HttpPost("api/bookings/{id:int}/pay-remaining")]
-    public async Task<IActionResult> PayRemaining(int id, [FromBody] PayRemainingRequest request, CancellationToken ct)
+    public async Task<IActionResult> PayRemaining(int id, [FromBody(EmptyBodyBehavior = Microsoft.AspNetCore.Mvc.ModelBinding.EmptyBodyBehavior.Allow)] PayRemainingRequest? request, CancellationToken ct)
     {
         var userId = _currentUser.UserId;
         if (string.IsNullOrWhiteSpace(userId))

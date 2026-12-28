@@ -496,7 +496,11 @@
             if (!confirm('Xác nhận thanh toán 75% phần tiền thuê còn lại trực tuyến qua sàn AZU Car?')) return;
             button.disabled = true;
             try {
-                const resp = await fetch(`/api/bookings/${id}/pay-remaining`, { method: 'POST' });
+                const resp = await fetch(`/api/bookings/${id}/pay-remaining`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({})
+                });
                 const resData = await resp.json();
                 if (!resp.ok || !resData?.isSuccess) throw new Error(resData?.message || 'Không thể thanh toán phần còn lại.');
                 alert('Thanh toán phần còn lại thành công!');
