@@ -195,6 +195,17 @@ public class AuthService : IAuthService
             _logger.LogWarning("Failed to assign default role to user {UserName}", cleanUserName);
         }
 
+        // Tạo tài khoản ngân hàng mô phỏng cho người dùng mới để không bị thiếu giao dịch Escrow
+        _db.MockBankAccounts.Add(new MockBankAccount
+        {
+            UserId = newUser.Id,
+            AccountType = MockAccountTypes.User,
+            AccountNumber = $"MOCK-{Guid.NewGuid().ToString("N")[..10].ToUpperInvariant()}",
+            Status = MockAccountStatuses.Active,
+            CreatedAt = _clock.UtcNow
+        });
+        await _db.SaveChangesAsync(ct);
+
         // sign in after sign up 
         await _signInManager.SignInAsync(newUser, isPersistent: true);
 

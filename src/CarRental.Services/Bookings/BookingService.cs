@@ -252,9 +252,17 @@ public class BookingService : IBookingService
             }
         }
 
-        // Tạo giao dịch ngân hàng ảo ký quỹ Escrow 100%
-        var escrowAcc = await _db.MockBankAccounts.FirstOrDefaultAsync(a => a.AccountNumber == "ESCROW-0001", ct);
-        var renterAcc = await _db.MockBankAccounts.FirstOrDefaultAsync(a => a.UserId == renterUserId, ct);
+        // Tạo bản ghi thanh toán & giao dịch đặt cọc 25% vào Ký quỹ Sàn Escrow
+        var payment = new Payment
+        {
+            Booking = booking,
+            DepositStatus = DepositStatuses.Held,
+            CommissionRate = BusinessRules.DefaultCommissionRate
+        };
+        _db.Payments.Add(payment);
+
+        var escrowAcc = await EnsureEscrowAccountAsync(ct);
+        var renterAcc = await EnsureUserBankAccountAsync(renterUserId, ct);
         if (escrowAcc != null && renterAcc != null)
         {
             var refCode = ReferenceCodes.Deposit(hold.HoldId);
@@ -265,10 +273,11 @@ public class BookingService : IBookingService
             _db.MockBankTransactions.Add(new MockBankTransaction
             {
                 ReferenceCode = refCode,
+                Payment = payment,
                 FromAccountId = renterAcc.AccountId,
                 ToAccountId = escrowAcc.AccountId,
                 TransactionType = MockTransactionTypes.Deposit,
-                Amount = total,
+                Amount = depositAmount,
                 Status = MockTransactionStatuses.Succeeded,
                 CreatedAt = now
             });
@@ -1064,13 +1073,16 @@ public class BookingService : IBookingService
         int newTotalDays = Math.Max(1, (int)Math.Ceiling((newEndUtc - booking.StartDate).TotalHours / 24.0));
         int extraDays = Math.Max(0, newTotalDays - booking.RentalDays);
         decimal dailyRate = booking.PricePerDayAtBooking ?? booking.Listing?.PricePerDay ?? 0m;
-        decimal extraAmount = extraDays * dailyRate;
+        decimal extraRental = extraDays * dailyRate;
+        decimal extraInsurance = extraDays * 50_000m;
+        decimal extraAmount = extraRental + extraInsurance;
 
         booking.EndDate = newEndUtc;
         booking.RentalDays = newTotalDays;
-        booking.RentalSubtotal = (booking.RentalSubtotal ?? booking.PriceLockedTotal) + extraAmount;
+        booking.RentalSubtotal = (booking.RentalSubtotal ?? booking.PriceLockedTotal) + extraRental;
+        booking.InsuranceFee = (booking.InsuranceFee ?? 0m) + extraInsurance;
         booking.PriceLockedTotal += extraAmount;
-        // Không tăng DepositAmount — phần thuê thêm chỉ thanh toán ở cuối chuyến
+        // Không tăng DepositAmount — phần thuê thêm (tiền thuê + bảo hiểm) chỉ thanh toán ở cuối chuyến
 
         var targetUserId = isRenter ? booking.Vehicle.OwnerId : booking.RenterId;
         var actorLabel = isRenter ? "Khách thuê" : "Chủ xe";
@@ -1403,8 +1415,8 @@ public class BookingService : IBookingService
             return await GetBookingDetailAsync(bookingId, renterUserId, ct);
 
         var now = _clock.UtcNow;
-        var renterAcc = await _db.MockBankAccounts.FirstOrDefaultAsync(a => a.UserId == renterUserId, ct);
-        var escrowAcc = await _db.MockBankAccounts.FirstOrDefaultAsync(a => a.AccountNumber == "ESCROW-0001", ct);
+        var renterAcc = await EnsureUserBankAccountAsync(renterUserId, ct);
+        var escrowAcc = await EnsureEscrowAccountAsync(ct);
         if (renterAcc != null && escrowAcc != null)
         {
             _db.MockBankTransactions.Add(new MockBankTransaction
@@ -1698,7 +1710,7 @@ public class BookingService : IBookingService
                 payment.DepositStatus = DepositStatuses.Refunded;
             }
 
-            var renterAcc = await _db.MockBankAccounts.FirstOrDefaultAsync(a => a.UserId == b.RenterId, ct);
+            var renterAcc = await EnsureUserBankAccountAsync(b.RenterId, ct);
             if (escrowAcc != null && renterAcc != null)
             {
                 _db.MockBankTransactions.Add(new MockBankTransaction
@@ -1708,7 +1720,7 @@ public class BookingService : IBookingService
                     FromAccountId = escrowAcc.AccountId,
                     ToAccountId = renterAcc.AccountId,
                     TransactionType = MockTransactionTypes.Refund,
-                    Amount = b.PriceLockedTotal,
+                    Amount = b.DepositAmount,
                     Status = MockTransactionStatuses.Succeeded,
                     CreatedAt = now
                 });
@@ -1717,7 +1729,7 @@ public class BookingService : IBookingService
             await _notificationService.CreateNotificationAsync(
                 b.RenterId,
                 "Đơn đặt xe đã hết hạn",
-                $"Chủ xe không phản hồi trong thời hạn quy định cho đơn #{b.BookingId}. Hệ thống đã tự động hủy đơn và hoàn trả 100% ({b.PriceLockedTotal:N0} đ) tiền ký quỹ về tài khoản của bạn.",
+                $"Chủ xe không phản hồi trong thời hạn quy định cho đơn #{b.BookingId}. Hệ thống đã tự động hủy đơn và hoàn trả 100% tiền cọc ({b.DepositAmount:N0} đ) về tài khoản của bạn.",
                 "trip",
                 b.BookingId,
                 "/account#trips",
@@ -1728,5 +1740,41 @@ public class BookingService : IBookingService
         _logger.LogInformation("Đã tự động chuyển {Count} đơn thuê quá hạn phản hồi sang Expired.", expiredBookings.Count);
 
         return ServiceResult<int>.Success(expiredBookings.Count);
+    }
+
+    private async Task<MockBankAccount?> EnsureEscrowAccountAsync(CancellationToken ct)
+    {
+        var escrowAcc = await _db.MockBankAccounts.FirstOrDefaultAsync(a => a.AccountNumber == "ESCROW-0001", ct);
+        if (escrowAcc != null) return escrowAcc;
+
+        escrowAcc = new MockBankAccount
+        {
+            UserId = null,
+            AccountType = MockAccountTypes.PlatformEscrow,
+            AccountNumber = "ESCROW-0001",
+            Status = MockAccountStatuses.Active,
+            CreatedAt = _clock.UtcNow
+        };
+        _db.MockBankAccounts.Add(escrowAcc);
+        await _db.SaveChangesAsync(ct);
+        return escrowAcc;
+    }
+
+    private async Task<MockBankAccount> EnsureUserBankAccountAsync(string userId, CancellationToken ct)
+    {
+        var acc = await _db.MockBankAccounts.FirstOrDefaultAsync(a => a.UserId == userId, ct);
+        if (acc != null) return acc;
+
+        acc = new MockBankAccount
+        {
+            UserId = userId,
+            AccountType = MockAccountTypes.User,
+            AccountNumber = $"MOCK-{Guid.NewGuid().ToString("N")[..10].ToUpperInvariant()}",
+            Status = MockAccountStatuses.Active,
+            CreatedAt = _clock.UtcNow
+        };
+        _db.MockBankAccounts.Add(acc);
+        await _db.SaveChangesAsync(ct);
+        return acc;
     }
 }
