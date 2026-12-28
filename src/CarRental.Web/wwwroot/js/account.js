@@ -1118,7 +1118,7 @@ function renderTripDetail(booking, tab = 'overview') {
             <div class="trip-detail-clauses">
                 <h4>Điều khoản áp dụng</h4>
                 <ul>
-                    <li>Thanh toán 100% online tổng giá thuê qua sàn AZU Car; không trả tiền thuê bằng tiền mặt khi nhận xe.</li>
+                    <li>Đặt cọc 25% trực tuyến khi tạo đơn và thanh toán 75% phần còn lại trực tuyến ở cuối chuyến qua sàn AZU Car; không giao tiền mặt tại điểm nhận xe.</li>
                     <li>Chỉ có thể hủy khi đơn đang chờ duyệt hoặc đã được duyệt; đơn đã duyệt không thể hủy từ thời điểm nhận xe.</li>
                     <li>Nếu chủ xe không bàn giao xe, gửi báo sự cố kèm thông tin/bằng chứng để Staff xác minh. Nếu xác định lỗi chủ xe, đơn được xử lý theo quy trình khiếu nại và tiền cọc được hoàn theo kết quả xử lý.</li>
                 </ul>
