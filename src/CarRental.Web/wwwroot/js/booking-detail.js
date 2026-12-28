@@ -250,9 +250,9 @@
             actionButtons = reasonText ? `<span style="font-size:13px;color:var(--danger);font-weight:600;">${escapeHtml(reasonText)}</span>` : '';
         }
 
-        // Extend booking block (matching demo-ui 100%)
+        // Extend booking block (chỉ dành cho Khách thuê, không hiển thị cho Chủ xe)
         let extendBlock = '';
-        if (status === 'Accepted' || status === 'Ongoing') {
+        if (!isOwner && (status === 'Accepted' || status === 'Ongoing')) {
             const endDt = parseUtcDate(booking.endDate) || new Date();
             const baseEndIso = toIsoDate(endDt);
             const targetIso = selectedExtendIso || baseEndIso;
@@ -509,6 +509,7 @@
         }
 
         if (action === 'extend') {
+            if (isOwner) return;
             const fb = tripDetailView.querySelector('.trip-extend-feedback');
             if (!selectedExtendIso) {
                 if (fb) fb.textContent = 'Vui lòng chọn ngày trả xe mới trên lịch.';

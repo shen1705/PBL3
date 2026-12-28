@@ -1168,7 +1168,7 @@ function renderTripDetail(booking, tab = 'overview') {
                 ${tripDetailRow('Trả xe', formatTripDate(booking.endDate, true))}
                 ${tripDetailRow('Thời gian thuê', `${booking.rentalDays || 0} ngày`)}
                 <details class="trip-rental-calendar" open><summary>Lịch hoạt động &amp; ngày bận</summary>${renderRentalCalendar(booking)}</details>
-                ${(status === 'Accepted' || status === 'Ongoing') ? (() => {
+                ${(!isOwner && (status === 'Accepted' || status === 'Ongoing')) ? (() => {
                     const endDt = new Date(booking.endDate);
                     const pad = n => String(n).padStart(2, '0');
                     const localMin = Number.isNaN(endDt.getTime()) ? '' : `${endDt.getFullYear()}-${pad(endDt.getMonth() + 1)}-${pad(endDt.getDate())}T${pad(endDt.getHours())}:${pad(endDt.getMinutes())}`;

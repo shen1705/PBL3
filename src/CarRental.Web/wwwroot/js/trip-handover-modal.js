@@ -230,17 +230,27 @@
         const partnerName = isOwner ? (trip.renterName || 'Khách thuê') : (trip.ownerName || 'Chủ xe');
         const remainingAmount = Number(trip.priceLockedTotal || 0) - Number(trip.depositAmount || 0);
 
+        const depositAmount = Number(trip.depositAmount || 0);
+        const totalPaid = trip.totalPaidAmount != null ? Number(trip.totalPaidAmount) : depositAmount;
+        const isRemainingPaid = Boolean(trip.isRemainingPaid) || totalPaid >= Number(trip.priceLockedTotal || 0);
+        const submitLabel = isPickup
+            ? (isOwner ? 'Ký biên bản &amp; Bàn giao xe' : 'Ký biên bản &amp; Nhận xe')
+            : (isOwner ? 'Nghiệm thu &amp; Nhận lại xe' : 'Xác nhận trả xe');
+        const paymentSummaryText = isRemainingPaid
+            ? 'Đã thanh toán đủ 100% trực tuyến qua sàn AZU Car'
+            : `Đã đặt cọc 25% (${depositAmount.toLocaleString('vi-VN')} đ) online · Còn lại ${Math.max(0, remainingAmount).toLocaleString('vi-VN')} đ thanh toán trực tuyến cuối chuyến`;
+
         modal.innerHTML = `
             <div class="azu-tm-card" role="dialog" aria-modal="true">
                 <button type="button" class="azu-tm-close" aria-label="Đóng"><i class="fa-solid fa-xmark"></i></button>
                 
                 <span class="azu-tm-badge ${isPickup ? 'pickup' : 'return'}">
                     <i class="fa-solid ${isPickup ? 'fa-key' : 'fa-flag-checkered'}"></i>
-                    ${isPickup ? 'Biên bản giao nhận xe · Khởi hành' : 'Biên bản nghiệm thu · Trả xe'}
+                    ${isPickup ? (isOwner ? 'Biên bản bàn giao xe · Khởi hành' : 'Biên bản nhận xe · Khởi hành') : (isOwner ? 'Biên bản nghiệm thu · Nhận lại xe' : 'Biên bản hoàn trả xe')}
                 </span>
                 
                 <h3 class="azu-tm-title">
-                    ${isPickup ? 'Bàn giao &amp; Nhận xe' : 'Nghiệm thu &amp; Trả xe'} #${trip.bookingId}
+                    ${isPickup ? (isOwner ? 'Bàn giao xe cho khách thuê' : 'Xác nhận nhận xe') : (isOwner ? 'Nghiệm thu &amp; Nhận lại xe' : 'Xác nhận trả xe')} #${trip.bookingId}
                 </h3>
                 
                 <p class="azu-tm-subtitle">
@@ -253,7 +263,7 @@
                 <div class="azu-tm-trip-info">
                     <div><strong>Phương tiện:</strong> ${carName} ${plate}</div>
                     <div><strong>Đối tác cùng kiểm tra:</strong> ${partnerName}</div>
-                    <div><strong>Thanh toán:</strong> <span style="color:#059669;font-weight:700;">Đã thanh toán 100% online qua sàn AZU Car</span></div>
+                    <div><strong>Thanh toán:</strong> <span style="color:#059669;font-weight:700;">${paymentSummaryText}</span></div>
                 </div>
 
                 <form id="azuHandoverForm">
@@ -282,9 +292,9 @@
                             <label>Trạng thái thanh toán tiền thuê xe</label>
                             <div style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:8px;padding:10px 14px;color:#065f46;font-size:13px;display:flex;align-items:center;gap:10px;">
                                 <i class="fa-solid fa-circle-check" style="font-size:18px;color:#10b981;flex-shrink:0;"></i>
-                                <span><strong>Đã thanh toán 100% online qua sàn AZU Car.</strong> Khách thuê không phải trả tiền thuê tại điểm nhận xe.</span>
+                                <span><strong>${paymentSummaryText}.</strong> Không giao tiền mặt tại điểm nhận xe.</span>
                             </div>
-                            <input type="hidden" id="tmPaymentMethod" value="online_escrow_100pct" />
+                            <input type="hidden" id="tmPaymentMethod" value="online_escrow" />
                         </div>
                     ` : `
                         <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px;margin-bottom:14px;">
@@ -326,7 +336,7 @@
                         <button type="button" class="azu-tm-btn btn-cancel azu-tm-btn-close">Hủy bỏ</button>
                         <button type="submit" class="azu-tm-btn ${isPickup ? 'btn-primary' : 'btn-return'}" id="azuTmSubmitBtn">
                             <i class="fa-solid ${isPickup ? 'fa-check' : 'fa-flag-checkered'}"></i>
-                            ${isPickup ? 'Ký biên bản &amp; Nhận xe' : 'Nghiệm thu &amp; Hoàn tất trả xe'}
+                            ${submitLabel}
                         </button>
                     </div>
                 </form>
@@ -349,7 +359,7 @@
             const odo = modal.querySelector('#tmOdometer')?.value;
             const fuel = modal.querySelector('#tmFuelLevel')?.value || '100%';
             const notes = modal.querySelector('#tmNotes')?.value.trim() || '';
-            const payMethod = 'online_escrow_100pct';
+            const payMethod = 'online_escrow';
 
             // If return, append surcharges to notes if any
             let finalNotes = notes;
@@ -382,9 +392,14 @@
                 });
                 const data = await res.json();
                 if (res.ok && data.isSuccess) {
-                    alert(isPickup
-                        ? 'Xác nhận nhận xe thành công! Chúc bạn có một hành trình an toàn.'
-                        : 'Nghiệm thu và trả xe thành công! Cảm ơn bạn đã sử dụng dịch vụ của AZU Car.');
+                    const successMsg = isPickup
+                        ? (isOwner
+                            ? 'Xác nhận bàn giao xe cho khách thuê thành công! Chuyến đi đã chính thức bắt đầu.'
+                            : 'Xác nhận nhận xe thành công! Chúc bạn có một hành trình an toàn.')
+                        : (isOwner
+                            ? 'Nghiệm thu và xác nhận nhận lại xe thành công! Hệ thống sẽ quyết toán doanh thu khi hoàn tất.'
+                            : 'Xác nhận trả xe thành công! Cảm ơn bạn đã sử dụng dịch vụ của AZU Car.');
+                    alert(successMsg);
                     closeFn();
                     if (typeof onSuccess === 'function') onSuccess(data.data);
                 } else {
@@ -396,7 +411,7 @@
             } finally {
                 if (submitBtn) {
                     submitBtn.disabled = false;
-                    submitBtn.innerHTML = `<i class="fa-solid ${isPickup ? 'fa-check' : 'fa-flag-checkered'}"></i> ${isPickup ? 'Ký biên bản &amp; Nhận xe' : 'Nghiệm thu &amp; Hoàn tất trả xe'}`;
+                    submitBtn.innerHTML = `<i class="fa-solid ${isPickup ? 'fa-check' : 'fa-flag-checkered'}"></i> ${submitLabel}`;
                 }
             }
         });
