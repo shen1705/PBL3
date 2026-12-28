@@ -68,7 +68,7 @@ public class BookingService : IBookingService
 
         decimal rentalSubtotal = listing.PricePerDay * rentalDays;
         decimal deliveryFee = string.Equals(request.DeliveryMethod, "delivery", StringComparison.OrdinalIgnoreCase) ? 100_000m : 0m;
-        decimal insuranceFee = 50_000m * rentalDays;
+        decimal insuranceFee = BusinessRules.DailyInsuranceFee * rentalDays;
         decimal total = rentalSubtotal + deliveryFee + insuranceFee;
         decimal depositAmount = Math.Round(total * BusinessRules.DepositRate);
         decimal remaining = total - depositAmount;
@@ -188,7 +188,7 @@ public class BookingService : IBookingService
 
         decimal rentalSubtotal = listing.PricePerDay * rentalDays;
         decimal deliveryFee = string.Equals(request.DeliveryMethod, "delivery", StringComparison.OrdinalIgnoreCase) ? 100_000m : 0m;
-        decimal insuranceFee = 50_000m * rentalDays;
+        decimal insuranceFee = BusinessRules.DailyInsuranceFee * rentalDays;
         decimal total = rentalSubtotal + deliveryFee + insuranceFee;
         // Thu cọc 25% vào Ký quỹ Sàn Escrow; phần còn lại thanh toán trực tuyến ở cuối chuyến
         decimal depositAmount = Math.Round(total * BusinessRules.DepositRate);
@@ -815,8 +815,8 @@ public class BookingService : IBookingService
                 payment.DepositStatus = DepositStatuses.Refunded;
             }
 
-            var escrowAcc = await _db.MockBankAccounts.FirstOrDefaultAsync(a => a.AccountNumber == "ESCROW-0001", ct);
-            var renterAcc = await _db.MockBankAccounts.FirstOrDefaultAsync(a => a.UserId == booking.RenterId, ct);
+            var escrowAcc = await EnsureEscrowAccountAsync(ct);
+            var renterAcc = await EnsureUserBankAccountAsync(booking.RenterId, ct);
             if (escrowAcc != null && renterAcc != null)
             {
                 _db.MockBankTransactions.Add(new MockBankTransaction
@@ -917,9 +917,9 @@ public class BookingService : IBookingService
             _db.Payments.Add(payment);
         }
 
-        var escrowAccount = await _db.MockBankAccounts.FirstOrDefaultAsync(a => a.AccountNumber == "ESCROW-0001", ct);
-        var renterAccount = await _db.MockBankAccounts.FirstOrDefaultAsync(a => a.UserId == booking.RenterId, ct);
-        var ownerAccount = await _db.MockBankAccounts.FirstOrDefaultAsync(a => a.UserId == booking.Vehicle.OwnerId, ct);
+        var escrowAccount = await EnsureEscrowAccountAsync(ct);
+        var renterAccount = await EnsureUserBankAccountAsync(booking.RenterId, ct);
+        var ownerAccount = await EnsureUserBankAccountAsync(booking.Vehicle.OwnerId, ct);
 
         if (previousStatus == BookingStatuses.Pending)
         {
@@ -1074,7 +1074,7 @@ public class BookingService : IBookingService
         int extraDays = Math.Max(0, newTotalDays - booking.RentalDays);
         decimal dailyRate = booking.PricePerDayAtBooking ?? booking.Listing?.PricePerDay ?? 0m;
         decimal extraRental = extraDays * dailyRate;
-        decimal extraInsurance = extraDays * 50_000m;
+        decimal extraInsurance = extraDays * BusinessRules.DailyInsuranceFee;
         decimal extraAmount = extraRental + extraInsurance;
 
         booking.EndDate = newEndUtc;
@@ -1313,8 +1313,8 @@ public class BookingService : IBookingService
             }
 
             // Giải ngân tiền thuê (95%) từ Escrow về tài khoản ngân hàng của Chủ xe
-            var escrowAcc = await _db.MockBankAccounts.FirstOrDefaultAsync(a => a.AccountNumber == "ESCROW-0001", ct);
-            var ownerAcc = await _db.MockBankAccounts.FirstOrDefaultAsync(a => a.UserId == booking.Vehicle.OwnerId, ct);
+            var escrowAcc = await EnsureEscrowAccountAsync(ct);
+            var ownerAcc = await EnsureUserBankAccountAsync(booking.Vehicle.OwnerId, ct);
             if (escrowAcc != null && ownerAcc != null)
             {
                 _db.MockBankTransactions.Add(new MockBankTransaction
@@ -1683,7 +1683,7 @@ public class BookingService : IBookingService
         if (expiredBookings.Count == 0)
             return ServiceResult<int>.Success(0);
 
-        var escrowAcc = await _db.MockBankAccounts.FirstOrDefaultAsync(a => a.AccountNumber == "ESCROW-0001", ct);
+        var escrowAcc = await EnsureEscrowAccountAsync(ct);
 
         foreach (var b in expiredBookings)
         {
