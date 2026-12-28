@@ -32,7 +32,7 @@
 
             <nav class="header-tabs" aria-label="Điều hướng chính">
                 <a href="/find" id="find-nav-link" class="header-tab @(isFindPage ? "active" : "")">Thuê xe</a>
-                @if (!User.IsInRole("Owner"))
+                @if (!User.IsInRole("Owner") && !User.IsInRole("Admin") && !User.IsInRole("Staff"))
                 {
                     <a href="/become-owner" class="header-tab @(reqPath.StartsWith("/become-owner") ? "active" : "")">Trở thành chủ xe</a>
                 }
@@ -167,7 +167,7 @@
                 <h4>DỊCH VỤ</h4>
                 <ul>
                     <li><a href="/find">Thuê xe tự lái</a></li>
-                    @if (!User.IsInRole("Owner"))
+                    @if (!User.IsInRole("Owner") && !User.IsInRole("Admin") && !User.IsInRole("Staff"))
                     {
                         <li><a href="/become-owner">Đăng ký chủ xe</a></li>
                     }

@@ -119,7 +119,18 @@
         const dropdownUserRole = document.getElementById('dropdownUserRole');
         const tripsNavLink = document.getElementById('trips-nav-link');
         const roles = readJson(KEYS.roles, []);
-        const isOwner = Array.isArray(roles) && roles.includes('Owner');
+        const claims = readJson(KEYS.claims, []);
+        const isOwner = Array.isArray(roles) && roles.some(r => String(r).toLowerCase() === 'owner');
+        const isStaff = Array.isArray(roles) && roles.some(r => String(r).toLowerCase() === 'staff');
+        const isAdmin = Array.isArray(roles) && roles.some(r => String(r).toLowerCase() === 'admin');
+        const hasAdminConfig = Array.isArray(claims) && claims.includes('CanManageSystemConfig');
+        const roleLabel = (isAdmin && (hasAdminConfig || !isStaff))
+            ? 'Quản trị viên'
+            : isStaff
+                ? 'Nhân viên'
+                : isOwner
+                    ? 'Chủ xe'
+                    : 'Khách thuê';
 
         if (name) {
             if (guestActions) guestActions.style.display = 'none';
@@ -130,7 +141,7 @@
             if (dropdownAvatar) dropdownAvatar.textContent = initial;
             if (accountName) accountName.textContent = name;
             if (dropdownUserName) dropdownUserName.textContent = name;
-            if (dropdownUserRole) dropdownUserRole.textContent = isOwner ? 'Chủ xe' : 'Khách thuê';
+            if (dropdownUserRole) dropdownUserRole.textContent = roleLabel;
             if (tripsNavLink) tripsNavLink.hidden = false;
         } else {
             if (guestActions) guestActions.style.display = 'flex';
