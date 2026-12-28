@@ -100,3 +100,6 @@ session_notes/
 SESSION_NOTE.md
 [Ss][Ee][Ss][Ss][Ii][Oo][Nn]_[Nn][Oo][Tt][Ee]*.md
 docs/architecture/code-specification.md
+
+# Local runtime uploads
+src/CarRental.Web/wwwroot/uploads/
